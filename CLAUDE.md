@@ -24,6 +24,8 @@ item:  { id, board, group, name, owner, status, priority, due, notes, order, cre
 - `status` is one of: Not started · Working on it · Waiting · Stuck · Done
 - `priority` is one of: Critical · High · Medium · Low · "" (none)
 - Dates are `YYYY-MM-DD` strings. `doneAt` is set automatically inside `patch()` when the status changes to Done, and cleared when it changes back. `created` is set in `addItem()`.
+- Logo: `logo.png` (navy wordmark, cropped from the uploaded PNG). The UI uses a white background throughout, sidebar included.
+- **Google Sheet database**: "Thermodrain Work Tracker — Database" (https://docs.google.com/spreadsheets/d/18ZrHMq3KYtOfxrfGQlAlVW9fKmPWV1qq-NQOcGPzXRc/edit). Tabs: `Items` (one row per item, same fields as above plus `board_name` / `group_name`), `Boards`, `Groups` (`board`, `name`, `color`, `position`), `Team` (name, role, email) and `Lists` (statuses and priorities with colours; `Items` dropdowns read from here). It currently holds the sample data and is **not yet synced live** with the app.
 - All writes go through `put / patch / drop`. These are the only functions that touch storage, so swapping the backend means changing those three plus the boot block.
 
 ## Brand
