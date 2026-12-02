@@ -2,9 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Thermodrain Work Tracker</title>
-<link rel="icon" href="logo.png">
+<meta name="theme-color" content="#13234b">
+<meta name="description" content="THERMODRAIN team work tracker: boards, Kanban, dashboard and weekly report.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Thermodrain">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -20,10 +28,11 @@ html,body{margin:0;height:100%;background:var(--bg)}
 body{font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased}
 button{font:inherit;cursor:pointer;color:inherit}
 input,select,textarea{font:inherit;color:inherit}
-.app{display:grid;grid-template-columns:248px 1fr;height:100vh}
+.app{display:grid;grid-template-columns:248px 1fr;height:100vh;height:100dvh}
 
 /* ---------- sidebar (white) ---------- */
 aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
+.app>aside{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .brand{padding:22px 20px 16px;border-bottom:1px solid var(--line)}
 .brand img{display:block;width:100%;max-width:200px;height:auto}
 .brand small{display:block;margin-top:8px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
@@ -39,6 +48,15 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .newboard{margin:8px 20px;border:1px dashed #c9cedb;background:#fff;border-radius:6px;padding:8px;color:var(--muted);font-weight:600}
 .newboard:hover{border-color:var(--navy);color:var(--navy)}
 .syncbtn{margin:auto 12px 10px;display:flex;align-items:flex-start;gap:10px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 12px;color:var(--navy)}
+.installbtn{margin:auto 12px 8px;display:flex;align-items:center;gap:10px;text-align:left;border:0;background:var(--navy);color:#fff;border-radius:8px;padding:10px 12px}
+.installbtn[hidden]{display:none}
+.installbtn img{width:28px;height:28px;border-radius:7px;flex:none}
+.installbtn b{display:block;font-size:13px}
+.installbtn small{display:block;font-size:11px;opacity:.8;margin-top:1px}
+.installbtn:hover{background:#1d3266}
+.installbtn:not([hidden]) + .syncbtn{margin-top:0}
+.steps{margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.7}
+.steps .ios-share{display:inline-block;vertical-align:-3px;width:16px;height:18px}
 .syncbtn:hover{border-color:#b9c0d0;background:var(--soft)}
 .syncbtn b{display:block;font-size:13px}
 .syncbtn small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
@@ -235,12 +253,18 @@ table.list td.n{text-align:center}
 
 @media (max-width:860px){
   .app{grid-template-columns:1fr}
+  header.top{padding-top:calc(12px + env(safe-area-inset-top))}
+  .chat{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .content{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
   aside{position:fixed;inset:0 auto 0 0;width:260px;z-index:40;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.15)}
   .app.nav-open aside{transform:none}
   .menuBtn{display:inline-block}
   header.top,.toolbar,.content{padding-left:16px;padding-right:16px}
   .panels{grid-template-columns:1fr}
-  .search{min-width:0;flex:1}
+  .search{min-width:0;flex:1 1 100%}
+  .tabs{overflow-x:auto;scrollbar-width:none}
+  .tab{white-space:nowrap;flex:none}
 }
 @media print{
   aside,header.top,.toolbar{display:none}
@@ -258,6 +282,7 @@ table.list td.n{text-align:center}
     <div class="navlabel">Boards</div>
     <nav class="boards" id="nav"></nav>
     <button class="newboard" data-act="newboard">+ New board</button>
+    <button class="installbtn" id="installBtn" data-act="install" hidden><img src="icons/icon-192.png" alt=""><span><b>Install app</b><small>Add to your phone or desktop</small></span></button>
     <button class="syncbtn" id="syncBtn" data-act="connect"></button>
     <div class="tagline"><b>Easy to hold, tough to beat</b><br>Thermoset Poly Products (I) Pvt. Ltd.</div>
   </aside>
@@ -280,6 +305,18 @@ table.list td.n{text-align:center}
       <button class="btn" data-act="closemodal">Close</button>
       <button class="btn primary" data-act="doconnect">Connect</button>
     </div>
+  </div>
+</div>
+<div id="imodal" class="modal" hidden>
+  <div class="mbox" role="dialog" aria-labelledby="iTitle">
+    <h2 id="iTitle">Install on iPhone / iPad</h2>
+    <p class="muted">Open this page in <b>Safari</b>, then:</p>
+    <ol class="steps">
+      <li>Tap <b>Share</b> <svg class="ios-share" viewBox="0 0 16 18" fill="none" stroke="#13234b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V1.5M4.5 5 8 1.5 11.5 5M5 8H2.5v8.5h11V8H11"/></svg> at the bottom (or top) of the screen.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b>. Thermodrain now opens from your home screen like an app.</li>
+    </ol>
+    <div class="mact" style="justify-content:flex-end"><button class="btn primary" data-act="closeimodal">Got it</button></div>
   </div>
 </div>
 <div id="toast"></div>
@@ -979,6 +1016,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!e.target.closest('#pop')) closePop();
   if (e.target.id === 'modal') return closeModal();
+  if (e.target.id === 'imodal') return void ($('#imodal').hidden = true);
   if (!el) return;
   const a = el.dataset.act, id = el.dataset.id, b = curBoard();
   switch (a){
@@ -1078,6 +1116,8 @@ document.addEventListener('click', e => {
     case 'closemodal': closeModal(); break;
     case 'ask': openChat(); break;
     case 'closechat': $('#chat').hidden = true; break;
+    case 'install': $('#app').classList.remove('nav-open'); installApp(); break;
+    case 'closeimodal': $('#imodal').hidden = true; break;
     case 'askidea': askClaude(el.textContent); break;
   }
 });
@@ -1233,6 +1273,33 @@ function SEED(){
 /* =========================================================
    Boot — load from localStorage, or seed on first run
    ========================================================= */
+/* =========================================================
+   Install as an app (PWA): service worker + install button
+   ========================================================= */
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function renderInstall(){
+  const btn = $('#installBtn');
+  if (btn) btn.hidden = isStandalone() || location.protocol !== 'https:' && location.hostname !== 'localhost' || !(installEvt || isIOS());
+}
+async function installApp(){
+  if (installEvt){
+    const e = installEvt; installEvt = null;
+    e.prompt();
+    const r = await e.userChoice.catch(() => null);
+    if (r && r.outcome === 'accepted') toast('Installing — find Thermodrain on your home screen');
+    renderInstall();
+    return;
+  }
+  $('#imodal').hidden = false;     // iPhone / iPad: Safari has no install prompt, so show the steps
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
 (function boot(){
   const data = readJSON(KEY);
   if (data && Array.isArray(data.boards) && Array.isArray(data.items)) DB = data;   // last copy, shown instantly
@@ -1240,6 +1307,7 @@ function SEED(){
   ui.board = (DB.boards.slice().sort(byOrder)[0] || {}).id || null;
   flush();
   renderSync();
+  renderInstall();
   if (api) runSync();                       // send anything unsaved, then load the sheet
   setInterval(() => { if (api && document.visibilityState === 'visible') runSync(); }, 20000);
   document.addEventListener('visibilitychange', () => { if (api && document.visibilityState === 'visible') runSync(); });

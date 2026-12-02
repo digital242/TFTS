@@ -55,12 +55,18 @@ item:  { id, board, group, name, owner, status, priority, due, notes, order, cre
 ## Team (pre-filled in the owner list)
 Miten (MD), Dhruv (Export Head), Pravin (Marketing Director), Shahid (Sr. Marketing), Sunil (VP), Yashwant (shoot & content), Darshan (production).
 
+## Install as an app (PWA)
+- `manifest.webmanifest` (name "Thermodrain Work Tracker", short name "Thermodrain", standalone, theme `#13234b`) and `icons/`: navy square with the red/yellow ring and a white tick. Files: `icon-192`, `icon-512`, `maskable-512` (ring inside the safe zone), `apple-touch-icon` (180 px) and `favicon-64`.
+- `sw.js` caches the app shell so the app opens offline. `index.html` is network-first so updates arrive straight away; logo and icons are cache-first; Figtree is cache-first with a background refresh. Apps Script calls are never cached. **Bump `VERSION` in `sw.js` when the shell file list changes.**
+- The service worker registers only over http(s). Installing needs HTTPS (the Netlify site) or localhost.
+- Sidebar **Install app** button: Android/desktop Chrome uses `beforeinstallprompt`; on iPhone/iPad it opens the `#imodal` steps (Safari → Share → Add to Home Screen). It is hidden when the app already runs standalone.
+- Phone layout: safe-area insets (`viewport-fit=cover`) and tabs that scroll sideways at ≤860px.
+
 ## Suggested next steps
 1. **Host the page** (e.g. GitHub Pages or Netlify) so the team opens one URL and invite links work.
 2. More columns, as in monday: value (₹), linked distributor or customer, product (one of the 12 families), file attachments, timeline/Gantt view.
 3. Activity log per item (who changed what, and when), plus comments.
-4. Make it installable on phones as a PWA (manifest plus service worker) so the team can use it from the site.
 
 ## Conventions
 - Treat all user data as text. Escape it with `esc()` before it goes into HTML, as the code already does throughout.
-- The page is still one file (`index.html`) plus `logo.png`; split it into `index.html`, `app.js` and `styles.css` if it grows much further.
+- The page is still one file (`index.html`) plus `logo.png`, `manifest.webmanifest`, `sw.js` and `icons/`; split it into `index.html`, `app.js` and `styles.css` if it grows much further.
