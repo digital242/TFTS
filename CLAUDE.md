@@ -38,6 +38,7 @@ item:  { id, board, group, name, owner, status, priority, due, notes, order, cre
   - `runSync()` sends the queue in one POST, or does a GET when the queue is empty. It runs 0.5 s after each write, every 20 s while the tab is visible, and every 15 s while offline.
   - `applyRemote()` replaces `DB` with the sheet's data, but never while changes are still queued or a table cell has focus.
   - Conflicts are last write wins, per record.
+- Weekly email (end of `Code.gs`): `setupWeeklyEmail()` makes one time trigger (Monday, 08:40 IST ±15 min) for `sendWeeklyReport()`, which emails `REPORT_TO` (default dhruv@frpmanholecover.com) via `MailApp`. `buildWeeklyReport_()` mirrors the app's report, but "completed" covers last week (Monday morning send). The sheet menu also has a test send and on/off.
 - Testing without Google: the test harness used during development ran `Code.gs` in Node with a fake in-memory SpreadsheetApp and routed the app's requests to it with Playwright. Recreate it that way if you change the protocol.
 
 ## Brand
@@ -51,10 +52,9 @@ Miten (MD), Dhruv (Export Head), Pravin (Marketing Director), Shahid (Sr. Market
 
 ## Suggested next steps
 1. **Host the page** (e.g. GitHub Pages or Netlify) so the team opens one URL and invite links work.
-2. **Weekly email to Dhruv** (dhruv@frpmanholecover.com), every Monday at 08:40 IST: a time-driven trigger in `Code.gs` that builds the same report as `buildReport()` and sends it with `MailApp` as HTML.
-3. More columns, as in monday: value (₹), linked distributor or customer, product (one of the 12 families), file attachments, timeline/Gantt view.
-4. Activity log per item (who changed what, and when), plus comments.
-5. Make it installable on phones as a PWA (manifest plus service worker) so the team can use it from the site.
+2. More columns, as in monday: value (₹), linked distributor or customer, product (one of the 12 families), file attachments, timeline/Gantt view.
+3. Activity log per item (who changed what, and when), plus comments.
+4. Make it installable on phones as a PWA (manifest plus service worker) so the team can use it from the site.
 
 ## Conventions
 - Treat all user data as text. Escape it with `esc()` before it goes into HTML, as the code already does throughout.

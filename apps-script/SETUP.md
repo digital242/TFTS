@@ -29,7 +29,18 @@ One-time setup, about 5 minutes. Do it from the Google account that owns the she
 4. Click the box again and use **Copy invite link** to send teammates a link that fills both values in for them.
    (The invite link only works once the tracker is hosted on a website, not opened as a file.)
 
+## 5. Turn on the weekly email to Dhruv
+1. Reload the sheet. In the menu, click **Work Tracker → Send test report to me** and approve the new permission to send email.
+   The test goes to your own inbox so you can check it first.
+2. Click **Work Tracker → Turn on weekly email (Mon ~08:40 IST)**.
+   From then on, every Monday between about 08:25 and 08:55 IST, Dhruv gets the report from your Google account.
+3. To stop it: **Work Tracker → Turn off weekly email**.
+
+The email covers all boards: what was completed last week, what's due this week, overdue items, blocked/waiting items, next week's deadlines, and a table by owner.
+To add more people, or a button linking to your Netlify site, edit `REPORT_TO` and `TRACKER_URL` near the end of `Code.gs`, then turn the email on again.
+
 ## Good to know
+- **Updating to a new copy of `Code.gs`:** paste it over the old code and save. The weekly email picks up the change straight away.
 - **Changing the script later:** after you paste new code, use **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
   This keeps the same URL. Choosing "New deployment" again would create a new URL.
 - **Editing in the sheet works too.** The app picks up changes within about 20 seconds.

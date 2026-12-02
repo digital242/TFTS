@@ -82,6 +82,10 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Work Tracker')
     .addItem('Show app connection key', 'showKey')
     .addItem('Make a new key (everyone must reconnect)', 'resetKey')
+    .addSeparator()
+    .addItem('Send test report to me', 'sendTestReportToMe')
+    .addItem('Turn on weekly email (Mon ~08:40 IST)', 'setupWeeklyEmail')
+    .addItem('Turn off weekly email', 'stopWeeklyEmail')
     .addToUi();
 }
 
@@ -286,4 +290,176 @@ function readAll_() {
     items: items,
     team: team.filter(function (m) { return m.name; }).map(function (m) { return {name: String(m.name), role: String(m.role || '')}; }),
   };
+}
+
+/* =====================================================================
+   Weekly email report
+   ---------------------------------------------------------------------
+   Every Monday at about 08:40 IST (Apps Script runs time triggers within
+   ±15 minutes) the script emails a summary of all boards to REPORT_TO.
+   Turn it on once: run setupWeeklyEmail (or sheet menu Work Tracker →
+   Turn on weekly email). Preview: run sendTestReportToMe.
+   The email is sent from the Google account that set up the trigger.
+   ===================================================================== */
+
+const REPORT_TO   = 'dhruv@frpmanholecover.com';  // add more with commas: 'a@x.com, b@x.com'
+const TRACKER_URL = '';                            // optional: the Netlify link, shown as a button in the email
+
+function setupWeeklyEmail() {
+  ScriptApp.getProjectTriggers()
+    .filter(function (t) { return t.getHandlerFunction() === 'sendWeeklyReport'; })
+    .forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sendWeeklyReport').timeBased()
+    .onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).nearMinute(40).inTimezone('Asia/Kolkata')
+    .create();
+  const msg = 'Weekly email is on: every Monday around 08:40 IST to ' + REPORT_TO + '.';
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { /* run from the editor */ }
+}
+
+function stopWeeklyEmail() {
+  ScriptApp.getProjectTriggers()
+    .filter(function (t) { return t.getHandlerFunction() === 'sendWeeklyReport'; })
+    .forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  const msg = 'Weekly email is off.';
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) {}
+}
+
+function sendWeeklyReport() { sendReport_(REPORT_TO); }
+
+function sendTestReportToMe() {
+  const me = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail();
+  sendReport_(me, '[Test] ');
+  const msg = 'Test report sent to ' + me + '.';
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) {}
+}
+
+function sendReport_(to, prefix) {
+  const r = buildWeeklyReport_(readAll_());
+  MailApp.sendEmail({
+    to: to,
+    subject: (prefix || '') + 'Thermodrain weekly work report · ' + r.range,
+    htmlBody: r.html,
+    body: r.text,
+    name: 'Thermodrain Work Tracker',
+  });
+}
+
+/* ---- dates as 'yyyy-MM-dd' strings (compare as text) ---- */
+function d_(s) { return new Date(s + 'T12:00:00Z'); }
+function iso_(d) { return Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd'); }
+function addDays_(s, n) { const d = d_(s); d.setUTCDate(d.getUTCDate() + n); return iso_(d); }
+function fmt_(s, pattern) { return s ? Utilities.formatDate(d_(s), 'UTC', pattern || 'EEE d MMM') : ''; }
+function esc_(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+  });
+}
+
+/**
+ * Report for the week that starts on the Monday of today:
+ * completed LAST week, due THIS week, overdue, blocked/waiting, NEXT week, and a table by owner.
+ */
+function buildWeeklyReport_(data) {
+  const today = today_();
+  const ws = addDays_(today, -((d_(today).getUTCDay() + 6) % 7));  // Monday this week
+  const we = addDays_(ws, 6), pws = addDays_(ws, -7), pwe = addDays_(ws, -1);
+  const nws = addDays_(ws, 7), nwe = addDays_(ws, 13);
+  const board = {};
+  data.boards.forEach(function (b) { board[b.id] = b.name; });
+  const items = data.items.filter(function (i) { return board[i.board] !== undefined; });
+  const open = function (i) { return i.status !== 'Done'; };
+  const byDue = function (a, c) { return String(a.due || '9999').localeCompare(String(c.due || '9999')); };
+
+  const S = {
+    done:    items.filter(function (i) { return !open(i) && i.doneAt && i.doneAt >= pws && i.doneAt <= pwe; })
+                  .sort(function (a, c) { return String(a.doneAt).localeCompare(String(c.doneAt)); }),
+    due:     items.filter(function (i) { return open(i) && i.due && i.due >= ws && i.due <= we; }).sort(byDue),
+    overdue: items.filter(function (i) { return open(i) && i.due && i.due < today; }).sort(byDue),
+    blocked: items.filter(function (i) { return i.status === 'Stuck' || i.status === 'Waiting'; }).sort(byDue),
+    next:    items.filter(function (i) { return open(i) && i.due && i.due >= nws && i.due <= nwe; }).sort(byDue),
+  };
+  const owners = {};
+  items.forEach(function (i) { owners[i.owner || ''] = 1; });
+  const ownerRows = Object.keys(owners).map(function (o) {
+    const mine = function (i) { return (i.owner || '') === o; };
+    return {o: o || 'Unassigned', done: S.done.filter(mine).length, due: S.due.filter(mine).length,
+            overdue: S.overdue.filter(mine).length, open: items.filter(function (i) { return mine(i) && open(i); }).length};
+  }).filter(function (r) { return r.done + r.due + r.overdue + r.open; })
+    .sort(function (a, c) { return (c.open + c.done) - (a.open + a.done); });
+
+  const range = fmt_(ws, 'd MMM') + ' – ' + fmt_(we, 'd MMM yyyy');
+  const STATUS_C = {'Not started': '#8d93a3', 'Working on it': '#fdab3d', 'Waiting': '#a25ddc', 'Stuck': '#e2445c', 'Done': '#00c875'};
+
+  const sections = [
+    {key: 'done',    icon: '✅', title: 'Completed last week', sub: fmt_(pws, 'd MMM') + ' – ' + fmt_(pwe, 'd MMM'), color: '#00c875', when: function (i) { return 'done ' + fmt_(i.doneAt); }},
+    {key: 'due',     icon: '📌', title: 'Due this week',        color: '#fdab3d', when: function (i) { return 'due ' + fmt_(i.due); }},
+    {key: 'overdue', icon: '⚠️', title: 'Overdue',              color: '#e2445c', when: function (i) { return 'was due ' + fmt_(i.due, 'd MMM'); }},
+    {key: 'blocked', icon: '🚧', title: 'Blocked / waiting',    color: '#a25ddc', when: function (i) { return i.notes || (i.due ? 'due ' + fmt_(i.due) : ''); }},
+    {key: 'next',    icon: '📅', title: 'Next week’s deadlines', color: '#579bfc', when: function (i) { return 'due ' + fmt_(i.due); }},
+  ];
+
+  /* ---- plain text (also good for WhatsApp) ---- */
+  const text = ['*THERMODRAIN® — Weekly work report*', '_' + range + ' · All boards_', ''];
+  sections.forEach(function (s) {
+    text.push(s.icon + ' *' + s.title + ' (' + S[s.key].length + ')*');
+    if (!S[s.key].length) text.push('• None');
+    S[s.key].forEach(function (i) { text.push('• ' + i.name + ' — ' + (i.owner || 'Unassigned') + ' (' + board[i.board] + ') · ' + s.when(i)); });
+    text.push('');
+  });
+  text.push('👥 *By owner* (done last week · due this week · overdue · open)');
+  ownerRows.forEach(function (r) { text.push('• ' + r.o + ': ' + r.done + ' · ' + r.due + ' · ' + r.overdue + ' · ' + r.open); });
+  if (TRACKER_URL) text.push('', 'Open the tracker: ' + TRACKER_URL);
+
+  /* ---- HTML (inline styles for email clients) ---- */
+  const F = "font-family:Figtree,Segoe UI,Roboto,Helvetica,Arial,sans-serif;";
+  const tile = function (label, n, red) {
+    return '<td style="padding:4px"><div style="border:1px solid #e3e6ec;border-radius:8px;padding:10px 12px;' + F + '">' +
+      '<div style="font-size:11px;color:#6b7187;text-transform:uppercase;letter-spacing:.04em;font-weight:600">' + label + '</div>' +
+      '<div style="font-size:26px;font-weight:800;color:' + (red && n ? '#e2445c' : '#13234b') + '">' + n + '</div></div></td>';
+  };
+  let html = '<div style="background:#f6f7fa;padding:24px 12px;' + F + '">' +
+    '<div style="max-width:720px;margin:0 auto;background:#fff;border:1px solid #e3e6ec;border-radius:10px;overflow:hidden">' +
+    '<div style="height:5px;background:linear-gradient(90deg,#d71920,#ffc72c)"></div>' +
+    '<div style="padding:20px 24px 8px">' +
+    '<div style="font-size:22px;font-weight:800;color:#13234b;letter-spacing:.02em">THERM<span style="color:#d71920">O</span>DRAIN<sup style="font-size:11px">®</sup></div>' +
+    '<div style="font-size:18px;font-weight:700;color:#13234b;margin-top:10px">Weekly work report</div>' +
+    '<div style="color:#6b7187;font-size:13px;margin-top:2px">' + esc_(range) + ' · All boards</div></div>' +
+    '<div style="padding:0 20px"><table role="presentation" style="width:100%;border-collapse:collapse"><tr>' +
+    tile('Done last week', S.done.length) + tile('Due this week', S.due.length) + tile('Overdue', S.overdue.length, true) +
+    tile('Blocked', S.blocked.length, true) + tile('Next week', S.next.length) + '</tr></table></div><div style="padding:8px 24px 20px">';
+
+  sections.forEach(function (s) {
+    const list = S[s.key];
+    html += '<div style="border-left:4px solid ' + s.color + ';padding:2px 0 2px 12px;margin:18px 0 8px">' +
+      '<span style="font-size:15px;font-weight:700;color:#13234b">' + s.icon + ' ' + esc_(s.title) + '</span> ' +
+      '<span style="background:#f6f7fa;color:#13234b;border-radius:10px;padding:1px 8px;font-size:12px">' + list.length + '</span>' +
+      (s.sub ? ' <span style="color:#6b7187;font-size:12px">' + esc_(s.sub) + '</span>' : '') + '</div>';
+    if (!list.length) { html += '<div style="color:#6b7187;font-size:13px;padding:2px 0 4px 16px">None</div>'; return; }
+    html += '<table style="width:100%;border-collapse:collapse;font-size:13px;' + F + '">';
+    list.forEach(function (i) {
+      html += '<tr style="border-bottom:1px solid #eef0f4">' +
+        '<td style="padding:7px 6px;color:#1f2640">' + esc_(i.name) + '<div style="color:#6b7187;font-size:11px">' + esc_(board[i.board]) + '</div></td>' +
+        '<td style="padding:7px 6px;color:#1f2640;white-space:nowrap">' + esc_(i.owner || '—') + '</td>' +
+        '<td style="padding:7px 6px"><span style="background:' + (STATUS_C[i.status] || '#8d93a3') + ';color:#fff;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:600;white-space:nowrap">' + esc_(i.status) + '</span></td>' +
+        '<td style="padding:7px 6px;color:' + (s.key === 'overdue' ? '#e2445c;font-weight:700' : '#6b7187') + ';white-space:nowrap">' + esc_(s.when(i)) + '</td></tr>';
+    });
+    html += '</table>';
+  });
+
+  html += '<div style="border-left:4px solid #13234b;padding:2px 0 2px 12px;margin:18px 0 8px"><span style="font-size:15px;font-weight:700;color:#13234b">👥 By owner</span></div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:13px;' + F + '"><tr style="color:#6b7187;font-size:12px">' +
+    '<th style="text-align:left;padding:6px">Owner</th><th style="padding:6px">Done last week</th><th style="padding:6px">Due this week</th><th style="padding:6px">Overdue</th><th style="padding:6px">Open</th></tr>';
+  ownerRows.forEach(function (r) {
+    const td = 'padding:7px 6px;text-align:center;border-top:1px solid #eef0f4;';
+    html += '<tr><td style="padding:7px 6px;border-top:1px solid #eef0f4;color:#1f2640">' + esc_(r.o) + '</td><td style="' + td + '">' + r.done + '</td><td style="' + td + '">' + r.due +
+      '</td><td style="' + td + (r.overdue ? 'color:#e2445c;font-weight:700' : '') + '">' + r.overdue + '</td><td style="' + td + '">' + r.open + '</td></tr>';
+  });
+  html += '</table>';
+  if (TRACKER_URL) html += '<div style="margin-top:22px"><a href="' + esc_(TRACKER_URL) + '" style="background:#13234b;color:#fff;text-decoration:none;border-radius:6px;padding:10px 16px;font-weight:600;font-size:14px;display:inline-block">Open the tracker</a></div>';
+  html += '</div><div style="background:#f6f7fa;color:#6b7187;font-size:11px;padding:12px 24px">Easy to hold, tough to beat · Sent automatically by the Thermodrain Work Tracker every Monday.</div></div></div>';
+
+  return {range: range, html: html, text: text.join('\n'), counts: S};
 }
