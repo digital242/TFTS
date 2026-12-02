@@ -25,8 +25,20 @@ item:  { id, board, group, name, owner, status, priority, due, notes, order, cre
 - `priority` is one of: Critical · High · Medium · Low · "" (none)
 - Dates are `YYYY-MM-DD` strings. `doneAt` is set automatically inside `patch()` when the status changes to Done, and cleared when it changes back. `created` is set in `addItem()`.
 - Logo: `logo.png` (navy wordmark, cropped from the uploaded PNG). The UI uses a white background throughout, sidebar included.
-- **Google Sheet database**: "Thermodrain Work Tracker — Database" (https://docs.google.com/spreadsheets/d/18ZrHMq3KYtOfxrfGQlAlVW9fKmPWV1qq-NQOcGPzXRc/edit). Tabs: `Items` (one row per item, same fields as above plus `board_name` / `group_name`), `Boards`, `Groups` (`board`, `name`, `color`, `position`), `Team` (name, role, email) and `Lists` (statuses and priorities with colours; `Items` dropdowns read from here). It currently holds the sample data and is **not yet synced live** with the app.
-- All writes go through `put / patch / drop`. These are the only functions that touch storage, so swapping the backend means changing those three plus the boot block.
+- **Google Sheet database**: "Thermodrain Work Tracker — Database" (https://docs.google.com/spreadsheets/d/18ZrHMq3KYtOfxrfGQlAlVW9fKmPWV1qq-NQOcGPzXRc/edit). Tabs: `Items` (one row per item, same fields as above plus `board_name` / `group_name`), `Boards`, `Groups` (`board`, `name`, `color`, `position`), `Team` (name, role, email) and `Lists` (statuses and priorities with colours; `Items` dropdowns read from here). - All writes go through `put / patch / drop`. Each updates the in-memory `DB` and the browser copy, and when connected queues the change for the sheet.
+
+## Google Sheet sync
+- Backend: `apps-script/Code.gs`, a Google Apps Script bound to the sheet and deployed as a web app (setup steps for people: `apps-script/SETUP.md`).
+  - `GET <url>?k=KEY` returns `{ok, boards, items, team}`. `POST <url>?k=KEY` with body `{ops:[{op:'put'|'drop', table:'items'|'boards', rec|id}]}` applies the ops under a script lock and returns the same full payload.
+  - Boards are stored as a `Boards` row plus one `Groups` row per group. The script fills the readable `board_name` / `group_name` columns and sorts rows on every write.
+  - Rows typed into the sheet without an `id` are given one on the next read (matched to a board/group by name).
+  - Text starting with `= + - @` is written with a leading `'` so it can't become a formula.
+  - The connection key lives in Script Properties (`TEAM_KEY`). The sheet menu "Work Tracker" shows or resets it.
+- Client (in `index.html`, "Sync" section): `localStorage` keys `tdt-api` ({url, key}), `tdt-queue` (unsent ops) and `tdt-local` (last copy of the data).
+  - `runSync()` sends the queue in one POST, or does a GET when the queue is empty. It runs 0.5 s after each write, every 20 s while the tab is visible, and every 15 s while offline.
+  - `applyRemote()` replaces `DB` with the sheet's data, but never while changes are still queued or a table cell has focus.
+  - Conflicts are last write wins, per record.
+- Testing without Google: the test harness used during development ran `Code.gs` in Node with a fake in-memory SpreadsheetApp and routed the app's requests to it with Playwright. Recreate it that way if you change the protocol.
 
 ## Brand
 - Navy `#13234b`, yellow `#ffc72c`, red `#d71920` (the red/yellow ring "O" in the logo).
@@ -38,12 +50,12 @@ item:  { id, board, group, name, owner, status, priority, due, notes, order, cre
 Miten (MD), Dhruv (Export Head), Pravin (Marketing Director), Shahid (Sr. Marketing), Sunil (VP), Yashwant (shoot & content), Darshan (production).
 
 ## Suggested next steps
-1. **Shared backend so the whole team sees the same data**: Supabase (Postgres plus realtime) or Firebase. Replace `put/patch/drop` and subscribe to both tables for live updates. Add sign-in limited to `@frpmanholecover.com` email addresses.
-2. **Weekly email to Dhruv** (dhruv@frpmanholecover.com), every Monday at 08:40 IST: a scheduled job (a Supabase Edge Function with cron, or a Node script using nodemailer or the Gmail API) that builds the same report as `buildReport()` and emails it as HTML. Move `buildReport()` into a shared module so the page and the job use one piece of logic.
+1. **Host the page** (e.g. GitHub Pages or Netlify) so the team opens one URL and invite links work.
+2. **Weekly email to Dhruv** (dhruv@frpmanholecover.com), every Monday at 08:40 IST: a time-driven trigger in `Code.gs` that builds the same report as `buildReport()` and sends it with `MailApp` as HTML.
 3. More columns, as in monday: value (₹), linked distributor or customer, product (one of the 12 families), file attachments, timeline/Gantt view.
 4. Activity log per item (who changed what, and when), plus comments.
 5. Make it installable on phones as a PWA (manifest plus service worker) so the team can use it from the site.
 
 ## Conventions
 - Treat all user data as text. Escape it with `esc()` before it goes into HTML, as the code already does throughout.
-- Keep it one file until a backend is added. After that, split it into `index.html`, `app.js` and `styles.css`.
+- The page is still one file (`index.html`) plus `logo.png`; split it into `index.html`, `app.js` and `styles.css` if it grows much further.

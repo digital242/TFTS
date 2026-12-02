@@ -38,7 +38,29 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .nb .ct{font-size:12px;color:var(--muted);font-weight:600}
 .newboard{margin:8px 20px;border:1px dashed #c9cedb;background:#fff;border-radius:6px;padding:8px;color:var(--muted);font-weight:600}
 .newboard:hover{border-color:var(--navy);color:var(--navy)}
-.tagline{margin-top:auto;padding:16px 20px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.syncbtn{margin:auto 12px 10px;display:flex;align-items:flex-start;gap:10px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 12px;color:var(--navy)}
+.syncbtn:hover{border-color:#b9c0d0;background:var(--soft)}
+.syncbtn b{display:block;font-size:13px}
+.syncbtn small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.sdot{width:9px;height:9px;border-radius:50%;background:#c4c9d6;flex:none;margin-top:4px}
+.syncbtn.live .sdot{background:var(--done)}
+.syncbtn.busy .sdot{background:var(--working);animation:pulse 1s infinite}
+.syncbtn.warn{border-color:#f3b9c2}
+.syncbtn.warn .sdot{background:var(--stuck)}
+@keyframes pulse{50%{opacity:.35}}
+.modal{position:fixed;inset:0;background:rgba(19,35,75,.35);display:grid;place-items:center;z-index:70;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:#fff;border-radius:10px;max-width:560px;width:100%;padding:22px 24px;box-shadow:0 20px 50px rgba(19,35,75,.25)}
+.mbox h2{margin:0 0 6px;color:var(--navy);font-size:19px}
+.mbox p{margin:0 0 14px;font-size:13px}
+.mbox label{display:block;font-weight:600;font-size:13px;color:var(--navy);margin-bottom:12px}
+.mbox input{display:block;width:100%;margin-top:5px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-weight:400}
+.mbox input:focus{outline:none;border-color:var(--navy)}
+.mact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.mact [hidden]{display:none}
+.cmsg{font-size:13px;color:var(--muted);min-height:18px}
+.cmsg.bad{color:var(--stuck)}
+.tagline{padding:16px 20px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
 .tagline b{color:var(--navy)}
 
 /* ---------- main ---------- */
@@ -217,11 +239,30 @@ table.list td.n{text-align:center}
     <div class="navlabel">Boards</div>
     <nav class="boards" id="nav"></nav>
     <button class="newboard" data-act="newboard">+ New board</button>
+    <button class="syncbtn" id="syncBtn" data-act="connect"></button>
     <div class="tagline"><b>Easy to hold, tough to beat</b><br>Thermoset Poly Products (I) Pvt. Ltd.</div>
   </aside>
   <main id="main"></main>
 </div>
 <div id="pop"></div>
+<div id="modal" class="modal" hidden>
+  <div class="mbox" role="dialog" aria-labelledby="mTitle">
+    <h2 id="mTitle">Connect the Google Sheet</h2>
+    <p class="muted">Everyone who connects sees and edits the same boards. Get both values from the sheet's Apps Script (see <code>apps-script/SETUP.md</code>).</p>
+    <label>Web app URL<input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+    <label>Connection key<input id="cKey" placeholder="Sheet menu: Work Tracker → Show app connection key" autocomplete="off"></label>
+    <div id="cMsg" class="cmsg"></div>
+    <div class="mact">
+      <button class="btn" data-act="disconnect">Disconnect</button>
+      <button class="btn" data-act="upload" title="Send every board and item in this browser to the sheet">Upload this browser's data</button>
+      <button class="btn" data-act="invite" title="A link that fills in this dialog for a teammate">Copy invite link</button>
+    </div>
+    <div class="mact" style="justify-content:flex-end">
+      <button class="btn" data-act="closemodal">Close</button>
+      <button class="btn primary" data-act="doconnect">Connect</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <datalist id="team"></datalist>
 
@@ -244,7 +285,7 @@ const PRIORITY = [
   {k:'Low',      c:'#579bfc'},
   {k:'',         c:''},
 ];
-const TEAM = [
+let TEAM = [   // replaced by the sheet's Team tab once connected
   ['Miten','MD'],['Dhruv','Export Head'],['Pravin','Marketing Director'],
   ['Shahid','Sr. Marketing'],['Sunil','VP'],['Yashwant','Shoot & content'],['Darshan','Production'],
 ];
@@ -297,17 +338,37 @@ const legend = () => `<div class="legend">${STATUS.map(s => `<span><i style="bac
 
 /* =========================================================
    Storage — put / patch / drop are the ONLY functions that
-   write data. Swap these (plus the boot block) for a backend.
+   change data. Each one updates the in-memory DB and the
+   browser copy (localStorage), and — when the Google Sheet is
+   connected — queues the change for the sheet (see Sync).
    ========================================================= */
+const API_KEY = 'tdt-api', QUEUE_KEY = 'tdt-queue';
+const readJSON = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+const clone = o => JSON.parse(JSON.stringify(o));
 let DB = {boards: [], items: []};
-function persist(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+let api = readJSON(API_KEY);            // {url, key} once connected to the Google Sheet
+let queue = readJSON(QUEUE_KEY) || [];  // changes not yet saved to the sheet
+let seq = Math.max(0, ...queue.map(q => q.seq || 0));
+
+function persist(){
+  localStorage.setItem(KEY, JSON.stringify(DB));
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+}
+function enqueue(op){
+  if (!api) return;
+  const id = op.rec ? op.rec.id : op.id;
+  queue = queue.filter(q => !(q.table === op.table && (q.rec ? q.rec.id : q.id) === id));
+  op.seq = ++seq;
+  queue.push(op);
+}
 
 function put(table, recs){
   for (const rec of [].concat(recs)){
     const arr = DB[table], i = arr.findIndex(r => r.id === rec.id);
     if (i >= 0) arr[i] = rec; else arr.push(rec);
+    enqueue({op: 'put', table, rec: clone(rec)});
   }
-  persist(); render();
+  persist(); render(); scheduleSync();
 }
 function patch(table, id, changes){
   const r = DB[table].find(r => r.id === id);
@@ -317,13 +378,151 @@ function patch(table, id, changes){
     changes.doneAt = changes.status === 'Done' ? today() : null;
   }
   Object.assign(r, changes);
-  persist(); render();
+  enqueue({op: 'put', table, rec: clone(r)});
+  persist(); render(); scheduleSync();
 }
 function drop(table, ids){
   const set = new Set([].concat(ids));
   DB[table] = DB[table].filter(r => !set.has(r.id));
-  persist(); render();
+  set.forEach(id => enqueue({op: 'drop', table, id}));
+  persist(); render(); scheduleSync();
 }
+
+/* =========================================================
+   Sync with the Google Sheet (Apps Script web app — see
+   apps-script/). Queued changes are sent in one batch; the
+   reply is the full sheet, which becomes the new DB. The app
+   also re-reads the sheet every 20 s to pick up teammates'
+   changes. Remote data is never applied over unsaved local
+   changes or while someone is typing in a cell.
+   ========================================================= */
+const sync = {state: api ? 'connecting' : 'local', msg: '', busy: false, timer: null, last: null};
+
+function scheduleSync(ms = 500){
+  if (!api) return;
+  clearTimeout(sync.timer);
+  sync.timer = setTimeout(runSync, ms);
+}
+async function apiCall(body, conf = api){
+  const u = new URL(conf.url);
+  u.searchParams.set('k', conf.key);
+  const opts = body
+    ? {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(body)}
+    : {cache: 'no-store'};
+  const r = await fetch(u.toString(), opts);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  let j;
+  try { j = await r.json(); } catch(e){ throw new Error('That address did not return tracker data. Use the Web app URL ending in /exec, deployed with access "Anyone".'); }
+  if (!j.ok) throw new Error(j.error || 'Unknown error');
+  return j;
+}
+async function runSync(){
+  if (!api || sync.busy) return;
+  sync.busy = true;
+  const batch = queue.slice();
+  if (batch.length) setSync('saving');
+  try {
+    const res = await apiCall(batch.length ? {ops: batch} : null);
+    if (batch.length){
+      const top = batch[batch.length - 1].seq;
+      queue = queue.filter(q => q.seq > top);
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+    }
+    applyRemote(res);
+    setSync('live');
+  } catch(e){
+    setSync('offline', e.message);
+    clearTimeout(sync.timer);
+    sync.timer = setTimeout(runSync, 15000);
+  } finally {
+    sync.busy = false;
+  }
+  if (queue.length && sync.state === 'live') scheduleSync();
+}
+const editing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('#main input:not([data-ch="q"]), #main textarea')); };
+function applyRemote(res){
+  if (Array.isArray(res.team) && res.team.length) TEAM = res.team.map(t => [t.name, t.role]);
+  if (queue.length || editing()) return;
+  const next = {boards: res.boards || [], items: res.items || []};
+  if (JSON.stringify(next) === JSON.stringify(DB)) return;
+  DB = next;
+  localStorage.setItem(KEY, JSON.stringify(DB));
+  if (!DB.boards.some(b => b.id === ui.board)) ui.board = (DB.boards.slice().sort(byOrder)[0] || {}).id || null;
+  render();
+}
+function setSync(state, msg = ''){
+  sync.state = state; sync.msg = msg;
+  if (state === 'live') sync.last = new Date();
+  renderSync();
+}
+function renderSync(){
+  const el = $('#syncBtn');
+  if (!el) return;
+  const t = sync.last ? sync.last.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit'}) : '';
+  const [cls, label, sub] = {
+    local:      ['', 'Not connected', 'Saved in this browser only · Connect Google Sheet'],
+    connecting: ['busy', 'Connecting…', 'Loading the Google Sheet'],
+    saving:     ['busy', 'Saving…', 'Writing to the Google Sheet'],
+    live:       ['live', 'Google Sheet', `Synced ${t}${queue.length ? ' · saving…' : ''}`],
+    offline:    ['warn', 'Can’t reach Google Sheet', `${queue.length ? plural(queue.length, 'change') + ' waiting · ' : ''}retrying`],
+  }[sync.state];
+  el.className = 'syncbtn ' + cls;
+  el.title = sync.msg || '';
+  el.innerHTML = `<span class="sdot"></span><span><b>${esc(label)}</b><small>${esc(sub)}</small></span>`;
+}
+
+/* ---------- connect dialog ---------- */
+function openModal(prefill){
+  const m = $('#modal');
+  $('#cUrl').value = (prefill && prefill.url) || (api && api.url) || '';
+  $('#cKey').value = (prefill && prefill.key) || (api && api.key) || '';
+  modalMsg(api ? (sync.state === 'offline' ? 'Connected, but the last attempt failed: ' + sync.msg : 'Connected. Changes save to the sheet automatically.') : '');
+  m.querySelector('[data-act="disconnect"]').hidden = !api;
+  m.querySelector('[data-act="upload"]').hidden = !api;
+  m.querySelector('[data-act="invite"]').hidden = !api;
+  m.hidden = false;
+  $('#cUrl').focus();
+}
+function closeModal(){ $('#modal').hidden = true; }
+function modalMsg(msg, bad){ const el = $('#cMsg'); el.textContent = msg; el.className = 'cmsg' + (bad ? ' bad' : ''); }
+async function connectSheet(){
+  let url = $('#cUrl').value.trim(), key = $('#cKey').value.trim();
+  const m = url.match(/[?&]k=([^&#]+)/);
+  if (m && !key) key = decodeURIComponent(m[1]);
+  url = url.replace(/[?#].*$/, '');
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return modalMsg('Paste the Web app URL from Apps Script. It starts with https://script.google.com/ and ends in /exec.', true);
+  if (!key) return modalMsg('Paste the connection key (sheet menu: Work Tracker → Show app connection key).', true);
+  modalMsg('Connecting…');
+  try {
+    const conf = {url, key};
+    const res = await apiCall(null, conf);
+    api = conf;
+    localStorage.setItem(API_KEY, JSON.stringify(api));
+    queue = []; persist();
+    const sheetEmpty = !res.boards.length && !res.items.length;
+    if (sheetEmpty && DB.items.length && confirm('The Google Sheet is empty. Copy the boards and items from this browser into it?')) uploadAll();
+    else applyRemote(res);
+    setSync('live');
+    closeModal();
+    toast('Connected to the Google Sheet');
+  } catch(e){
+    modalMsg('Could not connect: ' + e.message, true);
+  }
+}
+function disconnectSheet(){
+  api = null; queue = [];
+  localStorage.removeItem(API_KEY);
+  persist(); setSync('local'); closeModal();
+  toast('Disconnected. Data now stays in this browser only.');
+}
+function uploadAll(){
+  if (!api) return;
+  DB.boards.forEach(b => enqueue({op: 'put', table: 'boards', rec: clone(b)}));
+  DB.items.forEach(i => enqueue({op: 'put', table: 'items', rec: clone(i)}));
+  persist(); scheduleSync(0);
+  toast(`Sending ${plural(DB.boards.length, 'board')} and ${plural(DB.items.length, 'item')} to the sheet`);
+}
+const inviteLink = () => location.href.split('#')[0] + '#connect=' + encodeURIComponent(btoa(JSON.stringify(api)));
 
 /* =========================================================
    UI state (in memory only)
@@ -415,6 +614,10 @@ function renderNav(){
 function renderMain(){
   const b = curBoard();
   const main = $('#main');
+  if (!b && api && (sync.state === 'connecting' || sync.state === 'saving')){
+    main.innerHTML = `<div class="emptyboard"><p>Loading boards from the Google Sheet…</p></div>`;
+    return;
+  }
   if (!b){
     main.innerHTML = `<header class="top"><div class="titlerow"><button class="icon menuBtn" data-act="nav">☰</button></div></header>
       <div class="emptyboard"><p>No boards yet.</p><button class="btn primary" data-act="newboard">+ Create a board</button></div>`;
@@ -714,6 +917,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!e.target.closest('#pop')) closePop();
+  if (e.target.id === 'modal') return closeModal();
   if (!el) return;
   const a = el.dataset.act, id = el.dataset.id, b = curBoard();
   switch (a){
@@ -805,12 +1009,23 @@ document.addEventListener('click', e => {
     case 'wk': ui.week = id === '0' ? 0 : ui.week + Number(id); render(); break;
     case 'copyreport': copyText(buildReport(), 'Report copied — paste into WhatsApp'); break;
     case 'print': window.print(); break;
+    case 'connect': $('#app').classList.remove('nav-open'); openModal(); break;
+    case 'doconnect': connectSheet(); break;
+    case 'disconnect': if (confirm('Disconnect this browser from the Google Sheet?')) disconnectSheet(); break;
+    case 'upload': if (confirm('Send every board and item in this browser to the sheet? Records with the same id are overwritten.')){ uploadAll(); closeModal(); } break;
+    case 'invite': copyText(inviteLink(), 'Invite link copied — it contains the key, so share it only with the team'); break;
+    case 'closemodal': closeModal(); break;
   }
 });
 
 let enterAdd = false;
 document.addEventListener('keydown', e => {
   const t = e.target;
+  if (e.target.closest && e.target.closest('#modal')){
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter') connectSheet();
+    return;
+  }
   if (e.key === 'Escape'){
     closePop();
     if (t.matches && t.matches('input[data-ch]') && t.type !== 'search'){ t.value = t.defaultValue; t.blur(); }
@@ -951,12 +1166,21 @@ function SEED(){
    Boot — load from localStorage, or seed on first run
    ========================================================= */
 (function boot(){
-  let data = null;
-  try { data = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
-  if (data && Array.isArray(data.boards) && Array.isArray(data.items)) DB = data;
-  else { DB = SEED(); persist(); }
+  const data = readJSON(KEY);
+  if (data && Array.isArray(data.boards) && Array.isArray(data.items)) DB = data;   // last copy, shown instantly
+  else if (!api){ DB = SEED(); persist(); }                                          // first run, not connected
   ui.board = (DB.boards.slice().sort(byOrder)[0] || {}).id || null;
   flush();
+  renderSync();
+  if (api) runSync();                       // send anything unsaved, then load the sheet
+  setInterval(() => { if (api && document.visibilityState === 'visible') runSync(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (api && document.visibilityState === 'visible') runSync(); });
+  window.addEventListener('online', () => api && runSync());
+  const m = location.hash.match(/connect=([^&]+)/);     // invite link from a teammate
+  if (m){
+    history.replaceState(null, '', location.pathname + location.search);
+    try { openModal(JSON.parse(atob(decodeURIComponent(m[1])))); } catch(e){}
+  }
 })();
 </script>
 </body>
