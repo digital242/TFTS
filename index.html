@@ -48,6 +48,25 @@ aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direc
 .syncbtn.warn{border-color:#f3b9c2}
 .syncbtn.warn .sdot{background:var(--stuck)}
 @keyframes pulse{50%{opacity:.35}}
+.askbtn{margin-left:auto;border-color:#f2d27a;background:#fffaf0}
+.askbtn:hover{background:#fff3d6;border-color:var(--yellow)}
+.chat{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(19,35,75,.12);z-index:65;display:flex;flex-direction:column}
+.chat[hidden]{display:none}
+.chead{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);color:var(--navy)}
+.chead .muted{font-size:12px;flex:1}
+.clog{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:90%;padding:9px 12px;border-radius:10px;line-height:1.45;font-size:14px;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:3px}
+.msg.bot{align-self:flex-start;background:var(--soft);border-bottom-left-radius:3px}
+.msg.err{background:#fde8eb;color:#a01730}
+.msg .chg{margin-top:6px;font-size:12px;color:#00864f}
+.msg.wait{color:var(--muted);font-style:italic}
+.hint{color:var(--muted);font-size:13px}
+.hint button{display:block;margin:6px 0;text-align:left;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 10px;font-size:13px;color:var(--navy);width:100%}
+.hint button:hover{background:var(--soft)}
+.cform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.cform textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.cform textarea:focus{outline:none;border-color:var(--navy)}
 .modal{position:fixed;inset:0;background:rgba(19,35,75,.35);display:grid;place-items:center;z-index:70;padding:16px}
 .modal[hidden]{display:none}
 .mbox{background:#fff;border-radius:10px;max-width:560px;width:100%;padding:22px 24px;box-shadow:0 20px 50px rgba(19,35,75,.25)}
@@ -264,6 +283,11 @@ table.list td.n{text-align:center}
   </div>
 </div>
 <div id="toast"></div>
+<aside id="chat" class="chat" hidden aria-label="Ask Claude">
+  <div class="chead"><b>✦ Ask Claude</b><span class="muted">reads all boards · can add and update tasks</span><button class="icon" data-act="closechat" title="Close">×</button></div>
+  <div class="clog" id="clog"></div>
+  <form class="cform" id="cform"><textarea id="cq" rows="2" placeholder="e.g. What's overdue for Darshan? · Add a task for Yashwant to shoot the D400 cover, due Friday"></textarea><button class="btn primary" type="submit">Send</button></form>
+</aside>
 <datalist id="team"></datalist>
 
 <script>
@@ -471,6 +495,42 @@ function renderSync(){
   el.innerHTML = `<span class="sdot"></span><span><b>${esc(label)}</b><small>${esc(sub)}</small></span>`;
 }
 
+/* ---------- Ask Claude (runs in the Apps Script; the API key never reaches the browser) ---------- */
+const chat = {log: [], busy: false};
+const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+function renderChat(){
+  const el = $('#clog');
+  if (!api){
+    el.innerHTML = `<div class="hint">Ask Claude works once the tracker is connected to the Google Sheet and a Claude API key is set in the sheet (Work Tracker → Set Claude API key).<button data-act="connect">Connect Google Sheet</button></div>`;
+    return;
+  }
+  const ideas = ['What is overdue, and who owns it?', 'Summarise this week for the Export board', 'What is Yashwant working on?', 'Mark the QC inspection as done'];
+  el.innerHTML = (chat.log.length ? '' : `<div class="hint">Ask about any board, or ask for changes. Try:${ideas.map(q => `<button data-act="askidea">${esc(q)}</button>`).join('')}</div>`) +
+    chat.log.map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'bot'}${m.err ? ' err' : ''}">${md(m.text)}${(m.changes || []).map(c => `<div class="chg">✓ ${esc(c)}</div>`).join('')}</div>`).join('') +
+    (chat.busy ? `<div class="msg bot wait">Claude is thinking…</div>` : '');
+  el.scrollTop = el.scrollHeight;
+}
+function openChat(){ $('#chat').hidden = false; renderChat(); $('#cq').focus(); }
+async function askClaude(q){
+  q = q.trim();
+  if (!q || chat.busy || !api) return;
+  const history = chat.log.filter(m => !m.err).map(m => ({role: m.role, text: m.text}));
+  chat.log.push({role: 'user', text: q});
+  chat.busy = true; renderChat();
+  try {
+    if (queue.length) await runSync();      // save pending edits first, so Claude sees them
+    const res = await apiCall({ask: {question: q, history}});
+    chat.log.push({role: 'assistant', text: res.answer, changes: res.changes});
+    if (res.changes && res.changes.length) applyRemote(res);
+  } catch(e){
+    chat.log.push({role: 'assistant', text: e.message, err: true});
+  } finally {
+    chat.busy = false; renderChat();
+  }
+}
+$('#cform').addEventListener('submit', e => { e.preventDefault(); const t = $('#cq'); const q = t.value; t.value = ''; askClaude(q); });
+$('#cq').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('#cform').requestSubmit(); } });
+
 /* ---------- connect dialog ---------- */
 function openModal(prefill){
   const m = $('#modal');
@@ -652,6 +712,7 @@ function renderMain(){
         <button class="icon menuBtn" data-act="nav" title="Boards">☰</button>
         <input class="btitle" value="${esc(b.name)}" data-ch="btitle" data-focus="btitle" aria-label="Board name">
         <button class="icon" data-act="bmenu" title="Board options">⋯</button>
+        <button class="btn askbtn" data-act="ask" title="Ask Claude about your boards, or have it add and update tasks">✦ Ask Claude</button>
       </div>
       <div class="tabs">${VIEWS.map(([k, l]) => `<button class="tab ${ui.view === k ? 'on' : ''}" data-act="view" data-id="${k}">${l}</button>`).join('')}</div>
     </header>
@@ -1015,12 +1076,19 @@ document.addEventListener('click', e => {
     case 'upload': if (confirm('Send every board and item in this browser to the sheet? Records with the same id are overwritten.')){ uploadAll(); closeModal(); } break;
     case 'invite': copyText(inviteLink(), 'Invite link copied — it contains the key, so share it only with the team'); break;
     case 'closemodal': closeModal(); break;
+    case 'ask': openChat(); break;
+    case 'closechat': $('#chat').hidden = true; break;
+    case 'askidea': askClaude(el.textContent); break;
   }
 });
 
 let enterAdd = false;
 document.addEventListener('keydown', e => {
   const t = e.target;
+  if (e.target.closest && e.target.closest('#chat')){
+    if (e.key === 'Escape') $('#chat').hidden = true;
+    return;
+  }
   if (e.target.closest && e.target.closest('#modal')){
     if (e.key === 'Escape') closeModal();
     if (e.key === 'Enter') connectSheet();

@@ -13,6 +13,7 @@ To clear the data, run `localStorage.removeItem('tdt-local')` and reload.
 - **Main table**: inline-edit the name, owner, due date and notes. Status and priority are pills that open a picker. Drag the ⠿ grip to move an item to another group. Each group shows a status bar, and groups can collapse.
 - **Kanban**: one column per status. Drag a card to change its status.
 - **Dashboard**: % complete, open / overdue / stuck counts, progress by group, workload by owner and an overdue list.
+- **Ask Claude** panel (top right): questions about all boards, and adding/updating tasks, via the Apps Script.
 - **Weekly report**: Monday–Sunday weeks, with Prev/Next and a choice of this board or all boards. It lists items completed, due this week, carried-over overdue items, blocked/waiting items, next week's deadlines and a table by owner. **Copy report** gives a text version formatted for WhatsApp.
 - Search, filter by person and status, undo after deleting, and "Copy table for Excel / Sheets".
 
@@ -39,6 +40,10 @@ item:  { id, board, group, name, owner, status, priority, due, notes, order, cre
   - `applyRemote()` replaces `DB` with the sheet's data, but never while changes are still queued or a table cell has focus.
   - Conflicts are last write wins, per record.
 - Weekly email (end of `Code.gs`): `setupWeeklyEmail()` makes one time trigger (Monday, 08:40 IST ±15 min) for `sendWeeklyReport()`, which emails `REPORT_TO` (default dhruv@frpmanholecover.com) via `MailApp`. `buildWeeklyReport_()` mirrors the app's report, but "completed" covers last week (Monday morning send). The sheet menu also has a test send and on/off.
+- Claude (end of `Code.gs`): `claude_()` calls the Messages API with `UrlFetchApp` (model `claude-opus-5-5`, effort `low`, `fallbacks: "default"` with beta `server-side-fallback-2026-07-01`; retries 429/5xx twice). The key is in Script Properties `ANTHROPIC_API_KEY`, set from the sheet menu.
+  - Ask Claude: the client POSTs `{ask:{question, history}}`. `askClaude_()` runs a tool loop (tools `add_item`, `update_item`, max 8 steps, assistant content echoed back unchanged), with the whole tracker in the system prompt, and returns `{answer, changes}` plus the full data.
+  - Email: `claudeSummary_()` writes 3–5 sentences that go in place of `<!--SUMMARY-->` in the HTML. Any failure is logged and the email goes out without it.
+- `claude-skill/thermodrain-tracker/SKILL.md`: a Claude skill so Claude (claude.ai, with the Google Sheets connector) can read and edit the sheet directly. Keep it in step with the columns above.
 - Testing without Google: the test harness used during development ran `Code.gs` in Node with a fake in-memory SpreadsheetApp and routed the app's requests to it with Playwright. Recreate it that way if you change the protocol.
 
 ## Brand

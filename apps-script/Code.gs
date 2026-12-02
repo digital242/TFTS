@@ -39,6 +39,10 @@ function doPost(e) {
   return respond_(function () {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     auth_(e, body);
+    if (body.ask) {
+      const out = askClaude_(body.ask);
+      return Object.assign(out, readAll_());
+    }
     withLock_(function () { applyOps_(body.ops || []); });
     return readAll_();
   });
@@ -86,6 +90,9 @@ function onOpen() {
     .addItem('Send test report to me', 'sendTestReportToMe')
     .addItem('Turn on weekly email (Mon ~08:40 IST)', 'setupWeeklyEmail')
     .addItem('Turn off weekly email', 'stopWeeklyEmail')
+    .addSeparator()
+    .addItem('Set Claude API key', 'setClaudeKey')
+    .addItem('Remove Claude API key', 'removeClaudeKey')
     .addToUi();
 }
 
@@ -338,6 +345,18 @@ function sendTestReportToMe() {
 
 function sendReport_(to, prefix) {
   const r = buildWeeklyReport_(readAll_());
+  let summary = '';
+  try { summary = claudeKey_() ? claudeSummary_(r.text) : ''; }
+  catch (err) { Logger.log('Claude summary skipped: ' + err.message); }
+  if (summary) {
+    r.html = r.html.replace('<!--SUMMARY-->',
+      '<div style="margin:6px 24px 4px;padding:12px 14px;background:#fff8e1;border-left:4px solid #ffc72c;border-radius:6px;color:#1f2640;font-size:14px;line-height:1.5">' +
+      '<div style="font-size:11px;font-weight:700;color:#13234b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Summary by Claude</div>' +
+      esc_(summary).replace(/\n+/g, '<br><br>') + '</div>');
+    const lines = r.text.split('\n');
+    lines.splice(2, 0, '', '📝 ' + summary);
+    r.text = lines.join('\n');
+  }
   MailApp.sendEmail({
     to: to,
     subject: (prefix || '') + 'Thermodrain weekly work report · ' + r.range,
@@ -426,7 +445,7 @@ function buildWeeklyReport_(data) {
     '<div style="padding:20px 24px 8px">' +
     '<div style="font-size:22px;font-weight:800;color:#13234b;letter-spacing:.02em">THERM<span style="color:#d71920">O</span>DRAIN<sup style="font-size:11px">®</sup></div>' +
     '<div style="font-size:18px;font-weight:700;color:#13234b;margin-top:10px">Weekly work report</div>' +
-    '<div style="color:#6b7187;font-size:13px;margin-top:2px">' + esc_(range) + ' · All boards</div></div>' +
+    '<div style="color:#6b7187;font-size:13px;margin-top:2px">' + esc_(range) + ' · All boards</div></div><!--SUMMARY-->' +
     '<div style="padding:0 20px"><table role="presentation" style="width:100%;border-collapse:collapse"><tr>' +
     tile('Done last week', S.done.length) + tile('Due this week', S.due.length) + tile('Overdue', S.overdue.length, true) +
     tile('Blocked', S.blocked.length, true) + tile('Next week', S.next.length) + '</tr></table></div><div style="padding:8px 24px 20px">';
@@ -462,4 +481,239 @@ function buildWeeklyReport_(data) {
   html += '</div><div style="background:#f6f7fa;color:#6b7187;font-size:11px;padding:12px 24px">Easy to hold, tough to beat · Sent automatically by the Thermodrain Work Tracker every Monday.</div></div></div>';
 
   return {range: range, html: html, text: text.join('\n'), counts: S};
+}
+
+/* =====================================================================
+   Claude (Anthropic API)
+   ---------------------------------------------------------------------
+   Used for the "Ask Claude" panel in the tracker and the summary at the
+   top of the weekly email. The API key is kept in Script Properties
+   (sheet menu Work Tracker → Set Claude API key) and never leaves this
+   script. Without a key, both features are simply off.
+   ===================================================================== */
+
+const CLAUDE_MODEL = 'claude-opus-5-5';
+const STATUSES = ['Not started', 'Working on it', 'Waiting', 'Stuck', 'Done'];
+const PRIORITIES = ['Critical', 'High', 'Medium', 'Low', ''];
+
+function claudeKey_() { return PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY'); }
+
+function setClaudeKey() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Claude API key', 'Paste an Anthropic API key (starts with sk-ant-). Create one at console.anthropic.com → API keys.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const k = r.getResponseText().trim();
+  if (!/^sk-ant-/.test(k)) { ui.alert('That does not look like an Anthropic API key (it should start with sk-ant-).'); return; }
+  PropertiesService.getScriptProperties().setProperty('ANTHROPIC_API_KEY', k);
+  ui.alert('Saved. "Ask Claude" in the tracker and the email summary are now on.');
+}
+
+function removeClaudeKey() {
+  PropertiesService.getScriptProperties().deleteProperty('ANTHROPIC_API_KEY');
+  SpreadsheetApp.getUi().alert('Claude API key removed. Ask Claude and the email summary are off.');
+}
+
+/** One Messages API call. Refusals are retried server-side on Anthropic's recommended fallback model. */
+function claude_(body) {
+  const key = claudeKey_();
+  if (!key) throw new Error('Claude is not set up yet. In the Google Sheet, use Work Tracker → Set Claude API key.');
+  const payload = JSON.stringify(Object.assign({
+    model: CLAUDE_MODEL,
+    max_tokens: 4000,
+    output_config: {effort: 'low'},
+    fallbacks: 'default',
+  }, body));
+  for (let attempt = 0; ; attempt++) {
+    const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: {
+        'x-api-key': key,
+        'anthropic-version': '2026-10-21',
+        'anthropic-beta': 'server-side-fallback-2026-07-01',
+      },
+      payload: payload,
+      muteHttpExceptions: true,
+    });
+    const code = res.getResponseCode();
+    let j = {};
+    try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+    if (code < 300) return j;
+    const retryable = code === 429 || code === 529 || code >= 500;
+    if (retryable && attempt < 2) { Utilities.sleep(2000 * (attempt + 1)); continue; }
+    const msg = (j.error && j.error.message) || ('HTTP ' + code);
+    if (code === 401) throw new Error('The Claude API key was rejected. Set a new one: Work Tracker → Set Claude API key.');
+    if (retryable) throw new Error('Claude is busy right now (' + msg + '). Try again in a minute.');
+    throw new Error('Claude API error: ' + msg);
+  }
+}
+
+function text_(res) {
+  return (res.content || []).filter(function (b) { return b.type === 'text'; })
+    .map(function (b) { return b.text; }).join('').trim();
+}
+
+/* ---------------- weekly email summary ---------------- */
+
+function claudeSummary_(reportText) {
+  const res = claude_({
+    max_tokens: 2000,
+    messages: [{role: 'user', content:
+      'Below is this week\'s work report for the THERMODRAIN team (all boards). Write a short summary for Dhruv, the Export Head, ' +
+      'to read first thing on Monday morning.\n\n' +
+      '3 to 5 sentences of plain prose: no headings, bullet points, greeting or sign-off. Lead with what most needs attention ' +
+      '(overdue or blocked work, and who owns it), then what got done last week, then the key deadlines this week. ' +
+      'Use only facts from the report and people\'s first names.\n\n<report>\n' + reportText + '\n</report>'}],
+  });
+  if (res.stop_reason === 'refusal') return '';
+  return text_(res);
+}
+
+/* ---------------- "Ask Claude" in the tracker ---------------- */
+
+const ASSIST_TOOLS = [
+  {
+    name: 'add_item',
+    description: 'Add a new task (item) to a board. Use only when the user asks to add or create a task.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        board:    {type: 'string', description: 'Board name, exactly as listed.'},
+        group:    {type: 'string', description: 'Group name on that board. Leave out to use the first group.'},
+        name:     {type: 'string', description: 'Short task title.'},
+        owner:    {type: 'string', description: 'First name of the person responsible.'},
+        status:   {type: 'string', enum: STATUSES},
+        priority: {type: 'string', enum: PRIORITIES},
+        due:      {type: 'string', description: 'Due date as YYYY-MM-DD, or empty.'},
+        notes:    {type: 'string'},
+      },
+      required: ['board', 'name'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'update_item',
+    description: 'Change fields of an existing task, found by its id. Include only the fields to change. To mark a task done, set status to "Done".',
+    input_schema: {
+      type: 'object',
+      properties: {
+        id:       {type: 'string', description: 'The task id from the item list.'},
+        name:     {type: 'string'},
+        owner:    {type: 'string'},
+        status:   {type: 'string', enum: STATUSES},
+        priority: {type: 'string', enum: PRIORITIES},
+        due:      {type: 'string', description: 'Due date as YYYY-MM-DD, or empty to clear it.'},
+        notes:    {type: 'string', description: 'Replaces the notes. To add to existing notes, include the old text.'},
+        group:    {type: 'string', description: 'Move the task to this group (same board).'},
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+];
+
+function assistantSystem_(data) {
+  const today = today_();
+  const bName = {}, gName = {};
+  data.boards.forEach(function (b) { bName[b.id] = b.name; b.groups.forEach(function (g) { gName[g.id] = g.name; }); });
+  const clean = function (s) { return String(s == null ? '' : s).replace(/[|\n\r]+/g, ' ').trim(); };
+  return [
+    'You are the assistant inside the THERMODRAIN Work Tracker, the task tracker of Thermoset Poly Products (I) Pvt. Ltd., ' +
+    'a maker of FRP manhole covers. Team members ask you about their boards and tasks, and ask you to add or update tasks.',
+    'Today is ' + fmt_(today, 'EEEE d MMMM yyyy') + ' (' + today + '). Weeks run Monday to Sunday. "Overdue" means not Done with a due date before today.',
+    'You reply in a narrow chat panel: keep answers short, with plain sentences or a short list. Write dates like "Fri 5 Dec". Use first names.',
+    'Only change data when the user asks for a change. If a request could match more than one task, or a needed detail is missing, ask instead of guessing. ' +
+    'You cannot delete tasks or create boards; say that this is done in the tracker itself. After a change, say in one line what you changed.',
+    'Statuses: ' + STATUSES.join(', ') + '. Priorities: Critical, High, Medium, Low, or none.',
+    'Boards and their groups:\n' + data.boards.map(function (b) { return '- ' + b.name + ': ' + b.groups.map(function (g) { return g.name; }).join(', '); }).join('\n'),
+    'Team: ' + (data.team.length ? data.team.map(function (m) { return m.name + (m.role ? ' (' + m.role + ')' : ''); }).join(', ') : 'not listed'),
+    'Tasks (id | board | group | name | owner | status | priority | due | notes | done on):\n' +
+      (data.items.length ? data.items.map(function (i) {
+        return [i.id, bName[i.board], gName[i.group], i.name, i.owner, i.status, i.priority, i.due, i.notes, i.doneAt || ''].map(clean).join(' | ');
+      }).join('\n') : '(none)'),
+  ].join('\n\n');
+}
+
+/** Runs one tool call against the sheet. Returns a short description of the change. */
+function runTool_(name, inp, data) {
+  const lc = function (s) { return String(s || '').trim().toLowerCase(); };
+  const str = function (v) { return v === undefined || v === null ? undefined : String(v).trim(); };
+  const check = function (o) {
+    if (o.status !== undefined && STATUSES.indexOf(o.status) < 0) throw new Error('Unknown status "' + o.status + '". Use one of: ' + STATUSES.join(', '));
+    if (o.priority !== undefined && PRIORITIES.indexOf(o.priority) < 0) throw new Error('Unknown priority "' + o.priority + '"');
+    if (o.due !== undefined && o.due !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(o.due)) throw new Error('Due date must be YYYY-MM-DD');
+    if (o.name !== undefined && !o.name) throw new Error('The task name cannot be empty');
+  };
+  const fields = {name: str(inp.name), owner: str(inp.owner), status: str(inp.status), priority: str(inp.priority), due: str(inp.due), notes: str(inp.notes)};
+  Object.keys(fields).forEach(function (k) { if (fields[k] === undefined) delete fields[k]; });
+  check(fields);
+
+  if (name === 'add_item') {
+    const b = data.boards.filter(function (x) { return lc(x.name) === lc(inp.board); })[0];
+    if (!b) throw new Error('No board called "' + inp.board + '". Boards: ' + data.boards.map(function (x) { return x.name; }).join(', '));
+    const g = inp.group ? b.groups.filter(function (x) { return lc(x.name) === lc(inp.group); })[0] : b.groups[0];
+    if (!g) throw new Error('No group called "' + inp.group + '" on ' + b.name + '. Groups: ' + b.groups.map(function (x) { return x.name; }).join(', '));
+    const max = Math.max.apply(null, [0].concat(data.items.filter(function (i) { return i.group === g.id; }).map(function (i) { return i.order; })));
+    const rec = Object.assign({id: newId_(), board: b.id, group: g.id, name: '', owner: '', status: 'Not started', priority: '', due: '', notes: '',
+      order: max + 1, created: today_(), doneAt: ''}, fields);
+    if (rec.status === 'Done') rec.doneAt = today_();
+    withLock_(function () { applyOps_([{op: 'put', table: 'items', rec: rec}]); });
+    return 'Added "' + rec.name + '" to ' + b.name + ' › ' + g.name + '.';
+  }
+
+  if (name === 'update_item') {
+    const it = data.items.filter(function (i) { return i.id === inp.id; })[0];
+    if (!it) throw new Error('No task with id ' + inp.id);
+    const rec = Object.assign({}, it, fields);
+    if (inp.group) {
+      const b = data.boards.filter(function (x) { return x.id === it.board; })[0];
+      const g = b && b.groups.filter(function (x) { return lc(x.name) === lc(inp.group); })[0];
+      if (!g) throw new Error('No group called "' + inp.group + '" on that board');
+      rec.group = g.id;
+    }
+    if (rec.status !== it.status) rec.doneAt = rec.status === 'Done' ? today_() : '';
+    const changed = Object.keys(fields).filter(function (k) { return fields[k] !== it[k]; }).concat(inp.group ? ['group'] : []);
+    if (!changed.length) return 'Nothing to change on "' + it.name + '".';
+    withLock_(function () { applyOps_([{op: 'put', table: 'items', rec: rec}]); });
+    return 'Updated "' + rec.name + '": ' + changed.map(function (k) { return k + ' → ' + (k === 'group' ? inp.group : (rec[k] || 'none')); }).join(', ') + '.';
+  }
+  throw new Error('Unknown tool ' + name);
+}
+
+/** The tool-use loop behind "Ask Claude". ask = {question, history:[{role, text}]} */
+function askClaude_(ask) {
+  const question = String(ask.question || '').trim().slice(0, 4000);
+  if (!question) throw new Error('Type a question first.');
+  // Earlier turns of the chat, as plain text, alternating user/assistant.
+  const messages = [];
+  (ask.history || []).slice(-12).forEach(function (m) {
+    if (!m || (m.role !== 'user' && m.role !== 'assistant') || !m.text) return;
+    if (!messages.length && m.role !== 'user') return;
+    if (messages.length && messages[messages.length - 1].role === m.role) return;
+    messages.push({role: m.role, content: String(m.text).slice(0, 4000)});
+  });
+  if (messages.length && messages[messages.length - 1].role === 'user') messages.pop();
+  messages.push({role: 'user', content: question});
+
+  let data = readAll_();
+  const changes = [];
+  for (let step = 0; step < 8; step++) {
+    const res = claude_({system: assistantSystem_(data), tools: ASSIST_TOOLS, messages: messages});
+    if (res.stop_reason === 'refusal') return {answer: 'Sorry, Claude can’t help with that request.', changes: changes};
+    const uses = (res.content || []).filter(function (b) { return b.type === 'tool_use'; });
+    if (res.stop_reason !== 'tool_use' || !uses.length) return {answer: text_(res) || '(No answer.)', changes: changes};
+    messages.push({role: 'assistant', content: res.content});   // echoed back unchanged, thinking blocks included
+    const results = uses.map(function (u) {
+      try {
+        const msg = runTool_(u.name, u.input || {}, data);
+        changes.push(msg);
+        data = readAll_();
+        return {type: 'tool_result', tool_use_id: u.id, content: msg};
+      } catch (err) {
+        return {type: 'tool_result', tool_use_id: u.id, content: String(err.message || err), is_error: true};
+      }
+    });
+    messages.push({role: 'user', content: results});
+  }
+  return {answer: 'I stopped after several steps. Please check the tracker and ask again if something is missing.', changes: changes};
 }

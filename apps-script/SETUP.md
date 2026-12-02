@@ -39,6 +39,17 @@ One-time setup, about 5 minutes. Do it from the Google account that owns the she
 The email covers all boards: what was completed last week, what's due this week, overdue items, blocked/waiting items, next week's deadlines, and a table by owner.
 To add more people, or a button linking to your Netlify site, edit `REPORT_TO` and `TRACKER_URL` near the end of `Code.gs`, then turn the email on again.
 
+## 6. Turn on Claude (Ask Claude panel + email summary)
+1. Create an API key at **console.anthropic.com → API keys** (it starts with `sk-ant-`). Add billing there; usage is charged per request.
+2. In the sheet: **Work Tracker → Set Claude API key**, paste it, click OK.
+   The key is stored inside the script and never sent to anyone's browser.
+3. That's it:
+   - Every connected user now has **✦ Ask Claude** at the top right of the tracker. It answers questions about all boards and can add or update tasks. It can't delete tasks or boards.
+   - The Monday email starts with a short summary written by Claude. If Claude is unavailable, the email is still sent without the summary.
+4. To switch both off: **Work Tracker → Remove Claude API key**.
+
+Anyone with the tracker's connection key can use Ask Claude, so it uses your API credit. Set a monthly spend limit in the Anthropic Console if you want a cap.
+
 ## Good to know
 - **Updating to a new copy of `Code.gs`:** paste it over the old code and save. The weekly email picks up the change straight away.
 - **Changing the script later:** after you paste new code, use **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
