@@ -3,7 +3,7 @@
 One-time setup, about 5 minutes. Do it from the Google account that owns the sheet.
 
 ## 1. Add the script to the sheet
-1. Open the sheet **Thermodrain Work Tracker — Database**.
+1. Open the sheet **Thermodrain Digital Marketing — Database**.
 2. Click **Extensions → Apps Script**.
 3. Delete everything in `Code.gs`, then paste in the whole of [`Code.gs`](Code.gs) from this folder.
 4. Click **Save** (the disk icon).
@@ -56,7 +56,8 @@ Anyone with the tracker's connection key can use Ask Claude, so it uses your API
   This keeps the same URL. Choosing "New deployment" again would create a new URL.
 - **Editing in the sheet works too.** The app picks up changes within about 20 seconds.
   To add an item straight in the sheet, fill `name` and `board_name` (and `group_name`) and leave `id` empty; the script fills in the rest.
-- **Team tab:** names added here appear in the tracker's owner list.
+- **Team tab:** names added here appear in the tracker's owner list. You can also add and remove names in the tracker itself (sidebar **👥 Team**, or from any Owner cell); they are saved here.
+- **Already using an older copy of the script?** Paste the new `Code.gs` and redeploy (see above). It adds the `channel` and `link` columns to Items by itself and lets the tracker save team names.
 - **Do not rename the tabs** (`Items`, `Boards`, `Groups`, `Team`) or the column headers in row 1. Extra columns of your own are fine and are left alone.
 - **Lost key / someone left the team:** sheet menu **Work Tracker → Make a new key**, then everyone reconnects with the new key.
 - **No connection?** The tracker keeps working and saves in the browser. Waiting changes are sent automatically when the sheet is reachable again.

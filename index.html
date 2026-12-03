@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Thermodrain Work Tracker</title>
+<title>Thermodrain Digital Marketing</title>
 <meta name="theme-color" content="#13234b">
-<meta name="description" content="THERMODRAIN team work tracker: boards, Kanban, dashboard and weekly report.">
+<meta name="description" content="THERMODRAIN digital marketing tracker: social media, ads, website & SEO, shoots and the content calendar.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Thermodrain">
+<meta name="apple-mobile-web-app-title" content="TD Digital">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -134,8 +134,8 @@ select.flt{border:1px solid var(--line);border-radius:6px;padding:7px 8px;backgr
 .gname:focus{outline:none;border-color:var(--gc)}
 .gcount{color:var(--muted);font-size:12px}
 .tblwrap{overflow-x:auto}
-.tbl{min-width:1020px;border-left:6px solid var(--gc);border-radius:6px 0 0 6px}
-.r{display:grid;grid-template-columns:26px minmax(240px,2.4fr) 150px 140px 120px 132px minmax(180px,2fr) 34px;align-items:stretch;border-bottom:1px solid var(--line);background:#fff}
+.tbl{min-width:1300px;border-left:6px solid var(--gc);border-radius:6px 0 0 6px}
+.r{display:grid;grid-template-columns:26px minmax(240px,2.4fr) 124px 150px 140px 120px 132px 150px minmax(170px,2fr) 34px;align-items:stretch;border-bottom:1px solid var(--line);background:#fff}
 .r>*{border-right:1px solid var(--line);min-width:0}
 .r>*:last-child{border-right:0}
 .r.head{background:#fff;color:var(--muted);font-size:12px;font-weight:600;border-top:1px solid var(--line);text-align:center}
@@ -151,12 +151,41 @@ select.flt{border:1px solid var(--line);border-radius:6px;padding:7px 8px;backgr
 .cell.name{font-weight:500}
 .ownercell{display:flex;align-items:center;gap:6px;padding-left:8px}
 .ownercell .cell{padding-left:2px}
+.ownerbtn{display:flex;align-items:center;gap:7px;border:0;background:none;padding:0 8px;width:100%;text-align:left;min-height:38px;overflow:hidden}
+.ownerbtn:hover{background:var(--soft)}
+.ownerbtn .on{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ownerbtn .ph{color:#b4bacb}
+.mi .av{vertical-align:middle;margin-right:6px}
+.mi small{color:var(--muted);margin-left:4px}
+.poptitle{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 10px}
+.popempty{font-size:13px;color:var(--muted);padding:4px 10px 8px;max-width:220px}
+.addown{display:flex;gap:6px;padding:8px 6px 4px;border-top:1px solid var(--line);margin-top:6px}
+.addown input{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.addown input:focus{outline:none;border-color:var(--navy)}
+.teambtn{margin:0 20px 8px;border:0;background:none;padding:6px 0;color:var(--navy);font-weight:600;text-align:left}
+.teambtn:hover{color:var(--red)}
+.tlist{max-height:46vh;overflow:auto;margin-bottom:12px;border:1px solid var(--line);border-radius:8px}
+.trow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.trow b{min-width:90px;color:var(--navy)}
+.trow input{flex:1;min-width:0;border:1px solid transparent;border-radius:6px;padding:5px 8px}
+.trow input:hover{border-color:var(--line)}
+.trow input:focus{outline:none;border-color:var(--navy)}
+.tadd{display:flex;gap:8px;flex-wrap:wrap}
+.tadd input{flex:1 1 140px;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.tadd input:focus{outline:none;border-color:var(--navy)}
 .av{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex:none}
 .av.none{background:#e3e6ec;color:#9aa1b5}
 .pill{border:0;border-right:1px solid var(--line);color:#fff;font-weight:600;font-size:13px;padding:0 6px;width:100%;min-height:38px;transition:filter .1s}
 .pill:hover{filter:brightness(1.07)}
 .pill.empty{background:#fff!important;color:#b4bacb}
 .cell.due{text-align:center;color:var(--text)}
+.linkcell{display:flex;align-items:center}
+.linkcell .cell{padding-right:2px;color:#0a66c2}
+.linkcell a{flex:none;padding:4px 8px;color:var(--navy);text-decoration:none;font-weight:700}
+.linkcell a:hover{color:var(--red)}
+.ch{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:2px 7px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
+.card .chrow{margin-bottom:6px}
 .cell.due.od{color:var(--stuck);font-weight:700}
 .del{opacity:0}
 .row:hover .del{opacity:1}
@@ -164,8 +193,8 @@ select.flt{border:1px solid var(--line);border-radius:6px;padding:7px 8px;backgr
 .addrow input{border:0;padding:9px 10px;outline:none;background:transparent}
 .addrow input::placeholder{color:#a3a9bb}
 .addrow input:focus{box-shadow:inset 0 0 0 2px var(--navy)}
-.sumrow{display:grid;grid-template-columns:26px minmax(240px,2.4fr) 150px 140px 120px 132px minmax(180px,2fr) 34px;min-width:1020px;padding:6px 0}
-.sumrow .sbar{grid-column:4}
+.sumrow{display:grid;grid-template-columns:26px minmax(240px,2.4fr) 124px 150px 140px 120px 132px 150px minmax(170px,2fr) 34px;min-width:1300px;padding:6px 0}
+.sumrow .sbar{grid-column:5}
 .sbar{display:flex;height:22px;border-radius:4px;overflow:hidden;background:#eef0f4;margin:0 4px}
 .sbar span{display:block;height:100%}
 .sbar.thin{height:8px;margin:0}
@@ -277,11 +306,12 @@ table.list td.n{text-align:center}
   <aside>
     <div class="brand">
       <img src="logo.png" alt="THERMODRAIN®">
-      <small>Work Tracker</small>
+      <small>Digital Marketing</small>
     </div>
     <div class="navlabel">Boards</div>
     <nav class="boards" id="nav"></nav>
     <button class="newboard" data-act="newboard">+ New board</button>
+    <button class="teambtn" data-act="team">👥 Team — add or remove names</button>
     <button class="installbtn" id="installBtn" data-act="install" hidden><img src="icons/icon-192.png" alt=""><span><b>Install app</b><small>Add to your phone or desktop</small></span></button>
     <button class="syncbtn" id="syncBtn" data-act="connect"></button>
     <div class="tagline"><b>Easy to hold, tough to beat</b><br>Thermoset Poly Products (I) Pvt. Ltd.</div>
@@ -307,6 +337,19 @@ table.list td.n{text-align:center}
     </div>
   </div>
 </div>
+<div id="tmodal" class="modal" hidden>
+  <div class="mbox" role="dialog" aria-labelledby="tTitle">
+    <h2 id="tTitle">Team</h2>
+    <p class="muted">These names appear in the Owner column. Add your team here, or straight from any Owner cell.</p>
+    <div id="tlist" class="tlist"></div>
+    <form id="tform" class="tadd" autocomplete="off">
+      <input id="tName" placeholder="Name" maxlength="60" required>
+      <input id="tRole" placeholder="Role (optional)" maxlength="80">
+      <button class="btn primary">Add</button>
+    </form>
+    <div class="mact" style="justify-content:flex-end"><button class="btn" data-act="closetmodal">Done</button></div>
+  </div>
+</div>
 <div id="imodal" class="modal" hidden>
   <div class="mbox" role="dialog" aria-labelledby="iTitle">
     <h2 id="iTitle">Install on iPhone / iPad</h2>
@@ -323,7 +366,7 @@ table.list td.n{text-align:center}
 <aside id="chat" class="chat" hidden aria-label="Ask Claude">
   <div class="chead"><b>✦ Ask Claude</b><span class="muted">reads all boards · can add and update tasks</span><button class="icon" data-act="closechat" title="Close">×</button></div>
   <div class="clog" id="clog"></div>
-  <form class="cform" id="cform"><textarea id="cq" rows="2" placeholder="e.g. What's overdue for Darshan? · Add a task for Yashwant to shoot the D400 cover, due Friday"></textarea><button class="btn primary" type="submit">Send</button></form>
+  <form class="cform" id="cform"><textarea id="cq" rows="2" placeholder="e.g. What's overdue? · Add an Instagram reel on the D400 load test, due Friday"></textarea><button class="btn primary" type="submit">Send</button></form>
 </aside>
 <datalist id="team"></datalist>
 
@@ -346,10 +389,23 @@ const PRIORITY = [
   {k:'Low',      c:'#579bfc'},
   {k:'',         c:''},
 ];
-let TEAM = [   // replaced by the sheet's Team tab once connected
-  ['Miten','MD'],['Dhruv','Export Head'],['Pravin','Marketing Director'],
-  ['Shahid','Sr. Marketing'],['Sunil','VP'],['Yashwant','Shoot & content'],['Darshan','Production'],
+// Where the work goes live. "" = no channel.
+const CHANNEL = [
+  {k:'Instagram',  c:'#c13584'},
+  {k:'Facebook',   c:'#4267b2'},
+  {k:'LinkedIn',   c:'#0a66c2'},
+  {k:'YouTube',    c:'#e62117'},
+  {k:'WhatsApp',   c:'#1ea952'},
+  {k:'Google Ads', c:'#ea8600'},
+  {k:'Meta Ads',   c:'#6b4fd8'},
+  {k:'Website',    c:'#13234b'},
+  {k:'SEO',        c:'#037f4c'},
+  {k:'Email',      c:'#ff642e'},
+  {k:'IndiaMART',  c:'#8a5a44'},
+  {k:'Other',      c:'#8d93a3'},
+  {k:'',           c:''},
 ];
+let TEAM = [];   // [name, role] pairs, rebuilt from DB.team (the sheet's Team tab) on every render
 const AV_COLORS = ['#13234b','#d71920','#e0a800','#00a862','#7e3fd1','#0086c0','#ff642e','#bb3354','#037f4c','#5559df'];
 const GROUP_COLORS = ['#579bfc','#00c875','#fdab3d','#e2445c','#a25ddc','#ff642e','#037f4c','#bb3354','#13234b','#ffc72c'];
 const VIEWS = [['table','Main table'],['kanban','Kanban'],['dash','Dashboard'],['report','Weekly report']];
@@ -371,6 +427,9 @@ const fmtDay = s => s ? parse(s).toLocaleDateString('en-IN', {weekday:'short', d
 const fmtLong = s => s ? parse(s).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'}) : '';
 const statusColor = k => (STATUS.find(s => s.k === k) || STATUS[0]).c;
 const prioColor = k => (PRIORITY.find(p => p.k === k) || {c:''}).c;
+const chColor = k => (CHANNEL.find(p => p.k === k) || {c:'#8d93a3'}).c;
+const chTag = k => k ? `<span class="ch" style="background:${chColor(k)}">${esc(k)}</span>` : '';
+const safeUrl = u => /^https?:\/\/\S+$/i.test(String(u || '').trim()) ? String(u).trim() : '';
 const byOrder = (a, b) => a.order - b.order;
 const isDone = i => i.status === 'Done';
 const isOverdue = (i, ref = today()) => !isDone(i) && i.due && i.due < ref;
@@ -406,7 +465,7 @@ const legend = () => `<div class="legend">${STATUS.map(s => `<span><i style="bac
 const API_KEY = 'tdt-api', QUEUE_KEY = 'tdt-queue';
 const readJSON = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
 const clone = o => JSON.parse(JSON.stringify(o));
-let DB = {boards: [], items: []};
+let DB = {boards: [], items: [], team: []};
 let api = readJSON(API_KEY);            // {url, key} once connected to the Google Sheet
 let queue = readJSON(QUEUE_KEY) || [];  // changes not yet saved to the sheet
 let seq = Math.max(0, ...queue.map(q => q.seq || 0));
@@ -446,6 +505,24 @@ function drop(table, ids){
   const set = new Set([].concat(ids));
   DB[table] = DB[table].filter(r => !set.has(r.id));
   set.forEach(id => enqueue({op: 'drop', table, id}));
+  persist(); render(); scheduleSync();
+}
+
+// Team members are matched by name (case-insensitive). Removing someone leaves their tasks as they are.
+const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+function setMember(name, role = ''){
+  name = String(name || '').trim().slice(0, 60); role = String(role || '').trim().slice(0, 80);
+  if (!name) return null;
+  DB.team ||= [];
+  const m = DB.team.find(x => sameName(x.name, name));
+  if (m) m.role = role; else DB.team.push({name, role});
+  enqueue({op: 'put', table: 'team', rec: {id: name.toLowerCase(), name, role}});
+  persist(); render(); scheduleSync();
+  return m ? m.name : name;
+}
+function removeMember(name){
+  DB.team = (DB.team || []).filter(x => !sameName(x.name, name));
+  enqueue({op: 'drop', table: 'team', id: String(name).toLowerCase()});
   persist(); render(); scheduleSync();
 }
 
@@ -500,11 +577,10 @@ async function runSync(){
   }
   if (queue.length && sync.state === 'live') scheduleSync();
 }
-const editing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('#main input:not([data-ch="q"]), #main textarea')); };
+const editing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('#main input:not([data-ch="q"]), #main textarea, #pop input, #tmodal input')); };
 function applyRemote(res){
-  if (Array.isArray(res.team) && res.team.length) TEAM = res.team.map(t => [t.name, t.role]);
   if (queue.length || editing()) return;
-  const next = {boards: res.boards || [], items: res.items || []};
+  const next = {boards: res.boards || [], items: res.items || [], team: (res.team || []).map(t => ({name: String(t.name), role: String(t.role || '')}))};
   if (JSON.stringify(next) === JSON.stringify(DB)) return;
   DB = next;
   localStorage.setItem(KEY, JSON.stringify(DB));
@@ -541,7 +617,7 @@ function renderChat(){
     el.innerHTML = `<div class="hint">Ask Claude works once the tracker is connected to the Google Sheet and a Claude API key is set in the sheet (Work Tracker → Set Claude API key).<button data-act="connect">Connect Google Sheet</button></div>`;
     return;
   }
-  const ideas = ['What is overdue, and who owns it?', 'Summarise this week for the Export board', 'What is Yashwant working on?', 'Mark the QC inspection as done'];
+  const ideas = ['What is overdue, and who owns it?', 'What goes live on Instagram this week?', 'How are the Google Ads tasks going?', 'Add a LinkedIn post on EN 124 load classes for Friday'];
   el.innerHTML = (chat.log.length ? '' : `<div class="hint">Ask about any board, or ask for changes. Try:${ideas.map(q => `<button data-act="askidea">${esc(q)}</button>`).join('')}</div>`) +
     chat.log.map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'bot'}${m.err ? ' err' : ''}">${md(m.text)}${(m.changes || []).map(c => `<div class="chg">✓ ${esc(c)}</div>`).join('')}</div>`).join('') +
     (chat.busy ? `<div class="msg bot wait">Claude is thinking…</div>` : '');
@@ -616,6 +692,7 @@ function uploadAll(){
   if (!api) return;
   DB.boards.forEach(b => enqueue({op: 'put', table: 'boards', rec: clone(b)}));
   DB.items.forEach(i => enqueue({op: 'put', table: 'items', rec: clone(i)}));
+  (DB.team || []).forEach(m => enqueue({op: 'put', table: 'team', rec: {id: m.name.toLowerCase(), name: m.name, role: m.role || ''}}));
   persist(); scheduleSync(0);
   toast(`Sending ${plural(DB.boards.length, 'board')} and ${plural(DB.items.length, 'item')} to the sheet`);
 }
@@ -625,19 +702,20 @@ const inviteLink = () => location.href.split('#')[0] + '#connect=' + encodeURICo
    UI state (in memory only)
    ========================================================= */
 const ui = {
-  board: null, view: 'table', q: '', fOwner: '', fStatus: '',
+  board: null, view: 'table', q: '', fOwner: '', fStatus: '', fChannel: '',
   collapsed: new Set(), week: 0, scope: 'board', focusNext: null,
 };
 const curBoard = () => DB.boards.find(b => b.id === ui.board) || null;
 const boardItems = bid => DB.items.filter(i => i.board === bid);
 const getItem = id => DB.items.find(i => i.id === id);
-const filtering = () => !!(ui.q.trim() || ui.fOwner || ui.fStatus);
+const filtering = () => !!(ui.q.trim() || ui.fOwner || ui.fStatus || ui.fChannel);
 function visible(items){
   const q = ui.q.trim().toLowerCase();
   return items.filter(i =>
     (!ui.fOwner || (ui.fOwner === '__none' ? !i.owner : i.owner === ui.fOwner)) &&
     (!ui.fStatus || i.status === ui.fStatus) &&
-    (!q || [i.name, i.owner, i.notes, i.status, i.priority].join(' ').toLowerCase().includes(q)));
+    (!ui.fChannel || (ui.fChannel === '__none' ? !i.channel : i.channel === ui.fChannel)) &&
+    (!q || [i.name, i.owner, i.notes, i.status, i.priority, i.channel, i.link].join(' ').toLowerCase().includes(q)));
 }
 
 /* =========================================================
@@ -645,8 +723,8 @@ function visible(items){
    ========================================================= */
 function addItem(boardId, groupId, name){
   const max = Math.max(0, ...DB.items.filter(i => i.group === groupId).map(i => i.order));
-  const rec = {id: uid(), board: boardId, group: groupId, name: name || 'New item', owner: '',
-    status: 'Not started', priority: '', due: '', notes: '', order: max + 1, created: today(), doneAt: null};
+  const rec = {id: uid(), board: boardId, group: groupId, name: name || 'New item', channel: '', owner: '',
+    status: 'Not started', priority: '', due: '', link: '', notes: '', order: max + 1, created: today(), doneAt: null};
   put('items', rec);
   return rec;
 }
@@ -681,8 +759,11 @@ function flush(){
   const selectAll = !!ui.focusNext;
   ui.focusNext = null;
 
+  DB.team ||= [];
+  TEAM = DB.team.map(m => [m.name, m.role || '']);
   renderNav();
   renderMain();
+  if (!$('#tmodal').hidden) renderTeam();
 
   if (key){
     const el = document.querySelector(`[data-focus="${CSS.escape(key)}"]`);
@@ -728,6 +809,11 @@ function renderMain(){
       ${owners.map(o => `<option value="${esc(o)}" ${ui.fOwner === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}
       <option value="__none" ${ui.fOwner === '__none' ? 'selected' : ''}>Unassigned</option>
     </select>
+    <select class="flt" data-ch="fChannel" title="Filter by channel">
+      <option value="">All channels</option>
+      ${CHANNEL.filter(c => c.k).map(c => `<option ${ui.fChannel === c.k ? 'selected' : ''}>${esc(c.k)}</option>`).join('')}
+      <option value="__none" ${ui.fChannel === '__none' ? 'selected' : ''}>No channel</option>
+    </select>
     <select class="flt" data-ch="fStatus" title="Filter by status">
       <option value="">All statuses</option>
       ${STATUS.map(s => `<option ${ui.fStatus === s.k ? 'selected' : ''}>${esc(s.k)}</option>`).join('')}
@@ -761,7 +847,7 @@ function renderMain(){
 function viewTable(b){
   const items = visible(boardItems(b.id));
   if (!b.groups.length) return `<p class="empty-note">This board has no groups yet.</p><button class="addgroup" data-act="addgroup">+ Add group</button>`;
-  const head = `<div class="r head"><span></span><span class="l">Item</span><span>Owner</span><span>Status</span><span>Priority</span><span>Due date</span><span class="l">Notes</span><span></span></div>`;
+  const head = `<div class="r head"><span></span><span class="l">Item</span><span>Channel</span><span>Owner</span><span>Status</span><span>Priority</span><span>Due date</span><span class="l">Link</span><span class="l">Notes</span><span></span></div>`;
   const out = b.groups.map(g => {
     const all = boardItems(b.id).filter(i => i.group === g.id);
     const gi = items.filter(i => i.group === g.id).sort(byOrder);
@@ -779,21 +865,23 @@ function viewTable(b){
       <div class="tblwrap"><div class="tbl">${head}${gi.map(row).join('')}
         <div class="addrow"><span></span><input placeholder="+ Add item" data-ch="add" data-id="${esc(g.id)}" data-focus="add-${esc(g.id)}"></div>
       </div>
-      <div class="sumrow"><div class="sbar-wrap" style="grid-column:4">${bar(gi)}</div></div></div>
+      <div class="sumrow"><div class="sbar-wrap" style="grid-column:5">${bar(gi)}</div></div></div>
     </section>`;
   }).join('');
   return (out || `<p class="empty-note">No items match the current filters.</p>`) + `<button class="addgroup" data-act="addgroup">+ Add group</button>`;
 }
 function row(i){
   const od = isOverdue(i);
-  const pc = prioColor(i.priority);
+  const pc = prioColor(i.priority), url = safeUrl(i.link);
   return `<div class="r row" data-row="${esc(i.id)}" data-group="${esc(i.group)}">
     <span class="grip" title="Drag to another group">⠿</span>
     <input class="cell name" value="${esc(i.name)}" data-ch="item" data-id="${esc(i.id)}" data-f="name" data-focus="${esc(i.id)}-name">
-    <div class="ownercell">${avatar(i.owner)}<input class="cell" list="team" placeholder="—" value="${esc(i.owner)}" data-ch="item" data-id="${esc(i.id)}" data-f="owner" data-focus="${esc(i.id)}-owner"></div>
+    <button class="pill ${i.channel ? '' : 'empty'}" style="background:${i.channel ? chColor(i.channel) : '#fff'}" data-act="pick" data-f="channel" data-id="${esc(i.id)}">${esc(i.channel || '—')}</button>
+    <button class="ownerbtn" data-act="pickowner" data-id="${esc(i.id)}" title="Choose or add an owner">${avatar(i.owner)}<span class="on ${i.owner ? '' : 'ph'}">${esc(i.owner || 'Add owner')}</span></button>
     <button class="pill" style="background:${statusColor(i.status)}" data-act="pick" data-f="status" data-id="${esc(i.id)}">${esc(i.status)}</button>
     <button class="pill ${i.priority ? '' : 'empty'}" style="background:${pc || '#fff'}" data-act="pick" data-f="priority" data-id="${esc(i.id)}">${esc(i.priority || '—')}</button>
     <input type="date" class="cell due ${od ? 'od' : ''}" value="${esc(i.due)}" title="${od ? 'Overdue' : ''}" data-ch="item" data-id="${esc(i.id)}" data-f="due" data-focus="${esc(i.id)}-due">
+    <div class="linkcell"><input class="cell" placeholder="Paste link" value="${esc(i.link || '')}" title="${esc(i.link || '')}" data-ch="item" data-id="${esc(i.id)}" data-f="link" data-focus="${esc(i.id)}-link">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="Open link">↗</a>` : ''}</div>
     <input class="cell notes" placeholder="" value="${esc(i.notes)}" data-ch="item" data-id="${esc(i.id)}" data-f="notes" data-focus="${esc(i.id)}-notes">
     <button class="icon del" data-act="delitem" data-id="${esc(i.id)}" title="Delete item">×</button>
   </div>`;
@@ -812,6 +900,7 @@ function viewKanban(b){
         return `<div class="card" draggable="true" data-card="${esc(i.id)}">
           ${g ? `<div class="gl"><span class="gdot" style="background:${g.color}"></span>${esc(g.name)}</div>` : ''}
           <div class="cn">${esc(i.name)}</div>
+          ${i.channel ? `<div class="chrow">${chTag(i.channel)}</div>` : ''}
           <div class="meta">${avatar(i.owner)}
             ${i.due ? `<span class="chip ${isOverdue(i) ? 'od' : ''}">📅 ${esc(fmt(i.due))}</span>` : ''}
             ${i.priority ? `<span class="tag" style="background:${prioColor(i.priority)}">${esc(i.priority)}</span>` : ''}
@@ -836,6 +925,12 @@ function viewDash(b){
     return `<div class="barrow"><span class="lb"><span class="gdot" style="background:${g.color}"></span>${esc(g.name)}</span>${bar(gi)}<span class="pct">${p}%</span></div>`;
   }).join('');
 
+  const chans = {};
+  items.forEach(i => (chans[i.channel || ''] ||= []).push(i));
+  const chRows = Object.entries(chans).sort((a, b2) => (CHANNEL.findIndex(c => c.k === a[0]) + 99 * !a[0]) - (CHANNEL.findIndex(c => c.k === b2[0]) + 99 * !b2[0]));
+  const byCh = chRows.map(([c, its]) => `<div class="barrow"><span class="lb">${c ? chTag(c) : '<span class="muted">No channel</span>'}</span>${bar(its)}<span class="pct">${its.filter(isDone).length}/${its.length}</span></div>`).join('');
+  const soon = items.filter(i => !isDone(i) && i.due && i.due >= t && i.due <= addDays(t, 7)).sort((a, b2) => a.due.localeCompare(b2.due));
+
   const owners = {};
   items.filter(i => !isDone(i)).forEach(i => (owners[i.owner || ''] ||= []).push(i));
   const ownerRows = Object.entries(owners).sort((a, b2) => b2[1].length - a[1].length);
@@ -855,8 +950,10 @@ function viewDash(b){
     <div class="panels">
       <div class="panel"><h3>Progress by group</h3>${groups || '<p class="empty-note">No groups.</p>'}${legend()}</div>
       <div class="panel"><h3>Workload by owner (open items)</h3>${work || '<p class="empty-note">Nothing open. 🎉</p>'}</div>
-      <div class="panel full"><h3>Overdue</h3>${overdue.length ? `<table class="list"><tr><th>Item</th><th>Owner</th><th>Status</th><th>Due</th><th>Late by</th></tr>
-        ${overdue.map(i => `<tr><td>${esc(i.name)}</td><td>${avatar(i.owner)} ${esc(i.owner || '—')}</td>
+      <div class="panel"><h3>By channel (done / total)</h3>${byCh || '<p class="empty-note">No items.</p>'}</div>
+      <div class="panel"><h3>Going live in the next 7 days</h3>${soon.length ? `<table class="list">${soon.map(i => `<tr><td>${esc(i.name)}</td><td>${chTag(i.channel)}</td><td>${avatar(i.owner)}</td><td class="muted" style="white-space:nowrap">${esc(fmtDay(i.due))}</td></tr>`).join('')}</table>` : '<p class="empty-note">Nothing due in the next 7 days.</p>'}</div>
+      <div class="panel full"><h3>Overdue</h3>${overdue.length ? `<table class="list"><tr><th>Item</th><th>Channel</th><th>Owner</th><th>Status</th><th>Due</th><th>Late by</th></tr>
+        ${overdue.map(i => `<tr><td>${esc(i.name)}</td><td>${chTag(i.channel)}</td><td>${avatar(i.owner)} ${esc(i.owner || '—')}</td>
           <td><span class="tag" style="background:${statusColor(i.status)}">${esc(i.status)}</span></td>
           <td>${esc(fmtLong(i.due))}</td><td style="color:var(--stuck);font-weight:700">${plural(Math.round((parse(t) - parse(i.due)) / 864e5), 'day')}</td></tr>`).join('')}
         </table>` : '<p class="empty-note">Nothing overdue. 👍</p>'}</div>
@@ -886,6 +983,12 @@ function reportData(){
     return {o, done: d.completed.filter(mine).length, due: d.due.filter(mine).length,
       overdue: d.overdue.filter(mine).length, open: pool.filter(i => mine(i) && openAt(i)).length};
   }).filter(r => r.done + r.due + r.overdue + r.open).sort((a, b) => (b.open + b.done) - (a.open + a.done));
+  const chs = new Set();
+  pool.forEach(i => chs.add(i.channel || ''));
+  d.channels = CHANNEL.map(c => c.k).filter(c => chs.has(c)).map(c => {
+    const mine = i => (i.channel || '') === c;
+    return {c, done: d.completed.filter(mine).length, due: d.due.filter(mine).length, open: pool.filter(i => mine(i) && openAt(i)).length};
+  }).filter(r => r.done + r.due + r.open);
   return d;
 }
 const boardName = id => (DB.boards.find(b => b.id === id) || {}).name || '';
@@ -907,14 +1010,15 @@ function reportTools(){
 }
 function viewReport(){
   const d = reportData();
-  const list = (items, extra) => items.length ? `<table class="list"><tr><th>Item</th>${d.all ? '<th>Board</th>' : ''}<th>Owner</th><th>Status</th><th>${extra[0]}</th></tr>
+  const list = (items, extra) => items.length ? `<table class="list"><tr><th>Item</th>${d.all ? '<th>Board</th>' : ''}<th>Channel</th><th>Owner</th><th>Status</th><th>${extra[0]}</th></tr>
     ${items.map(i => `<tr><td>${esc(i.name)}</td>${d.all ? `<td class="muted">${esc(boardName(i.board))}</td>` : ''}
+      <td>${chTag(i.channel)}</td>
       <td>${avatar(i.owner)} ${esc(i.owner || '—')}</td>
       <td><span class="tag" style="background:${statusColor(i.status)}">${esc(i.status)}</span></td>
       <td>${esc(extra[1](i))}</td></tr>`).join('')}</table>` : `<p class="empty-note">None.</p>`;
   const sec = (cls, title, items, extra) => `<div class="rsec ${cls}"><h3>${title} <span class="n">${items.length}</span></h3>${list(items, extra)}</div>`;
   return `<div class="report">
-    <div class="rhead"><div><h2>Weekly report</h2>
+    <div class="rhead"><div><h2>Digital marketing — weekly report</h2>
       <div class="sub">${esc(fmtDay(d.ws))} – ${esc(fmtDay(d.we))} ${esc(parse(d.we).getFullYear())} · ${d.all ? 'All boards' : esc(boardName(ui.board))}</div></div>
       <img src="logo.png" alt="THERMODRAIN®"></div>
     <div class="tiles">
@@ -932,14 +1036,16 @@ function viewReport(){
     <div class="rsec c-own"><h3>👥 By owner</h3>${d.owners.length ? `<table class="list"><tr><th>Owner</th><th class="n">Completed</th><th class="n">Due this week</th><th class="n">Overdue</th><th class="n">Open</th></tr>
       ${d.owners.map(r => `<tr><td>${avatar(r.o)} ${esc(r.o || 'Unassigned')}</td><td class="n">${r.done}</td><td class="n">${r.due}</td>
         <td class="n" style="${r.overdue ? 'color:var(--stuck);font-weight:700' : ''}">${r.overdue}</td><td class="n">${r.open}</td></tr>`).join('')}</table>` : '<p class="empty-note">None.</p>'}</div>
+    <div class="rsec c-own"><h3>📣 By channel</h3>${d.channels.length ? `<table class="list"><tr><th>Channel</th><th class="n">Completed</th><th class="n">Due this week</th><th class="n">Open</th></tr>
+      ${d.channels.map(r => `<tr><td>${r.c ? chTag(r.c) : '<span class="muted">No channel</span>'}</td><td class="n">${r.done}</td><td class="n">${r.due}</td><td class="n">${r.open}</td></tr>`).join('')}</table>` : '<p class="empty-note">None.</p>'}</div>
   </div>`;
 }
 function buildReport(){
   const d = reportData();
-  const who = i => `${i.name} — ${i.owner || 'Unassigned'}${d.all ? ` (${boardName(i.board)})` : ''}`;
+  const who = i => `${i.channel ? `[${i.channel}] ` : ''}${i.name} — ${i.owner || 'Unassigned'}${d.all ? ` (${boardName(i.board)})` : ''}`;
   const sec = (title, items, fn) => `${title} (${items.length})*\n` + (items.length ? items.map(i => `• ${who(i)}${fn ? ' · ' + fn(i) : ''}`).join('\n') : '• None');
   return [
-    `*THERMODRAIN® — Weekly report*`,
+    `*THERMODRAIN® — Digital marketing weekly report*`,
     `_${fmtDay(d.ws)} – ${fmtDay(d.we)} ${parse(d.we).getFullYear()} · ${d.all ? 'All boards' : boardName(ui.board)}_`,
     '',
     sec('✅ *Completed', d.completed, i => `done ${fmtDay(i.doneAt)}`), '',
@@ -949,6 +1055,9 @@ function buildReport(){
     sec('📅 *Next week', d.next, i => `due ${fmtDay(i.due)}`), '',
     `👥 *By owner*`,
     ...(d.owners.length ? d.owners.map(r => `• ${r.o || 'Unassigned'}: ${r.done} done · ${r.due} due · ${r.overdue} overdue · ${r.open} open`) : ['• None']),
+    '',
+    `📣 *By channel*`,
+    ...(d.channels.length ? d.channels.map(r => `• ${r.c || 'No channel'}: ${r.done} done · ${r.due} due · ${r.open} open`) : ['• None']),
   ].join('\n');
 }
 
@@ -996,8 +1105,8 @@ function tsv(b){
   const gname = id => (b.groups.find(g => g.id === id) || {}).name || '';
   const gorder = id => b.groups.findIndex(g => g.id === id);
   const items = visible(boardItems(b.id)).sort((a, c) => gorder(a.group) - gorder(c.group) || a.order - c.order);
-  const rows = [['Group','Item','Owner','Status','Priority','Due','Notes','Created','Done on']];
-  items.forEach(i => rows.push([gname(i.group), i.name, i.owner, i.status, i.priority, i.due, i.notes, i.created, i.doneAt || '']));
+  const rows = [['Group','Item','Channel','Owner','Status','Priority','Due','Link','Notes','Created','Done on']];
+  items.forEach(i => rows.push([gname(i.group), i.name, i.channel, i.owner, i.status, i.priority, i.due, i.link, i.notes, i.created, i.doneAt || '']));
   return rows.map(r => r.map(clean).join('\t')).join('\n');
 }
 
@@ -1017,18 +1126,19 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#pop')) closePop();
   if (e.target.id === 'modal') return closeModal();
   if (e.target.id === 'imodal') return void ($('#imodal').hidden = true);
+  if (e.target.id === 'tmodal') return void ($('#tmodal').hidden = true);
   if (!el) return;
   const a = el.dataset.act, id = el.dataset.id, b = curBoard();
   switch (a){
     case 'nav': $('#app').classList.toggle('nav-open'); break;
     case 'board': ui.board = id; $('#app').classList.remove('nav-open'); render(); break;
     case 'view': ui.view = id; render(); break;
-    case 'clearf': ui.q = ''; ui.fOwner = ''; ui.fStatus = ''; render(); break;
+    case 'clearf': ui.q = ''; ui.fOwner = ''; ui.fStatus = ''; ui.fChannel = ''; render(); break;
     case 'collapse': ui.collapsed.has(id) ? ui.collapsed.delete(id) : ui.collapsed.add(id); render(); break;
 
     case 'newboard': {
       const nb = {id: uid(), name: 'New board', order: Math.max(0, ...DB.boards.map(x => x.order)) + 1,
-        groups: [{id: uid(), name: 'This week', color: '#579bfc'}, {id: uid(), name: 'Later', color: '#a25ddc'}]};
+        groups: [{id: uid(), name: 'This week', color: '#579bfc'}, {id: uid(), name: 'Planned', color: '#a25ddc'}, {id: uid(), name: 'Ideas', color: '#fdab3d'}]};
       ui.board = nb.id; ui.view = 'table'; ui.focusNext = 'btitle';
       $('#app').classList.remove('nav-open');
       put('boards', nb);
@@ -1036,7 +1146,7 @@ document.addEventListener('click', e => {
     }
     case 'newitem': {
       if (!b) break;
-      ui.view = 'table'; ui.q = ''; ui.fOwner = ''; ui.fStatus = '';
+      ui.view = 'table'; ui.q = ''; ui.fOwner = ''; ui.fStatus = ''; ui.fChannel = '';
       const g = b.groups[0] || newGroup(b, 'This week');
       ui.collapsed.delete(g.id);
       const it = addItem(b.id, g.id, 'New item');
@@ -1047,13 +1157,35 @@ document.addEventListener('click', e => {
 
     case 'pick': {
       const it = getItem(id), f = el.dataset.f;
-      const opts = f === 'status' ? STATUS : PRIORITY;
+      const opts = f === 'status' ? STATUS : f === 'channel' ? CHANNEL : PRIORITY;
       openPop(el, opts.map(o => o.k
         ? `<button class="opt" style="background:${o.c}" data-act="set" data-id="${esc(id)}" data-f="${f}" data-v="${esc(o.k)}">${esc(o.k)}${it[f] === o.k ? ' ✓' : ''}</button>`
-        : `<button class="opt none" data-act="set" data-id="${esc(id)}" data-f="${f}" data-v="">No priority</button>`).join(''), id + f);
+        : `<button class="opt none" data-act="set" data-id="${esc(id)}" data-f="${f}" data-v="">No ${f}</button>`).join(''), id + f);
       break;
     }
     case 'set': closePop(); patch('items', id, {[el.dataset.f]: el.dataset.v}); break;
+    case 'pickowner': {
+      const it = getItem(id); if (!it) break;
+      openPop(el, `<div class="poptitle">Owner</div>
+        ${TEAM.length ? TEAM.map(([n, r]) => `<button class="mi" data-act="setowner" data-id="${esc(id)}" data-v="${esc(n)}">${avatar(n)}${esc(n)}${r ? `<small>${esc(r)}</small>` : ''}${sameName(it.owner, n) ? ' ✓' : ''}</button>`).join('')
+          : '<div class="popempty">No names yet. Add your team below.</div>'}
+        ${it.owner && !TEAM.some(([n]) => sameName(n, it.owner)) ? `<button class="mi" data-act="addowner" data-v="${esc(it.owner)}">+ Add “${esc(it.owner)}” to the team</button>` : ''}
+        ${it.owner ? `<button class="mi" data-act="setowner" data-id="${esc(id)}" data-v="">Remove owner</button>` : ''}
+        <form class="addown" data-id="${esc(id)}" autocomplete="off"><input name="n" placeholder="Add a name" maxlength="60"><button class="btn primary">Add</button></form>
+        <button class="mi" data-act="team">Manage team…</button>`, 'own' + id);
+      const inp = pop.querySelector('.addown input'); if (inp && !TEAM.length) inp.focus();
+      break;
+    }
+    case 'setowner': closePop(); if (getItem(id) && getItem(id).owner !== el.dataset.v) patch('items', id, {owner: el.dataset.v}); break;
+    case 'addowner': closePop(); setMember(el.dataset.v); toast(`Added ${el.dataset.v} to the team`); break;
+    case 'team': closePop(); $('#app').classList.remove('nav-open'); openTeam(); break;
+    case 'closetmodal': $('#tmodal').hidden = true; break;
+    case 'tdel': {
+      const n = el.dataset.v;
+      const k = DB.items.filter(i => sameName(i.owner, n)).length;
+      if (confirm(`Remove ${n} from the team?` + (k ? ` Their ${plural(k, 'task')} keep ${n} as owner.` : ''))) removeMember(n);
+      break;
+    }
 
     case 'delitem': {
       const it = getItem(id); if (!it) break;
@@ -1129,6 +1261,10 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') $('#chat').hidden = true;
     return;
   }
+  if (e.target.closest && (e.target.closest('#tmodal') || e.target.closest('#pop'))){
+    if (e.key === 'Escape'){ $('#tmodal').hidden = true; closePop(); }
+    return;
+  }
   if (e.target.closest && e.target.closest('#modal')){
     if (e.key === 'Escape') closeModal();
     if (e.key === 'Enter') connectSheet();
@@ -1179,6 +1315,8 @@ document.addEventListener('change', e => {
       break;
     case 'fOwner': ui.fOwner = t.value; render(); break;
     case 'fStatus': ui.fStatus = t.value; render(); break;
+    case 'fChannel': ui.fChannel = t.value; render(); break;
+    case 'trole': setMember(t.dataset.id, v); break;
     case 'scope': ui.scope = t.value; render(); break;
   }
 });
@@ -1230,6 +1368,32 @@ document.addEventListener('drop', e => {
 window.addEventListener('resize', closePop);
 document.addEventListener('scroll', closePop, true);
 
+/* ---------- Team window ---------- */
+function openTeam(){ $('#tmodal').hidden = false; renderTeam(); $('#tName').focus(); }
+function renderTeam(){
+  const count = n => DB.items.filter(i => sameName(i.owner, n) && !isDone(i)).length;
+  $('#tlist').innerHTML = TEAM.length ? TEAM.map(([n, r]) => `<div class="trow">${avatar(n)}<b>${esc(n)}</b>
+      <input value="${esc(r)}" placeholder="Role" maxlength="80" data-ch="trole" data-id="${esc(n)}" aria-label="Role of ${esc(n)}">
+      <span class="muted" style="font-size:12px;white-space:nowrap">${plural(count(n), 'open task')}</span>
+      <button class="icon" data-act="tdel" data-v="${esc(n)}" title="Remove from team">×</button></div>`).join('')
+    : '<div class="popempty" style="padding:14px">No names yet. Add the people who own tasks.</div>';
+}
+document.addEventListener('submit', e => {
+  const f = e.target;
+  if (f.id === 'tform'){
+    e.preventDefault();
+    const n = setMember($('#tName').value, $('#tRole').value);
+    if (n){ $('#tName').value = ''; $('#tRole').value = ''; $('#tName').focus(); toast(`Added ${n}`); }
+  } else if (f.classList.contains('addown')){
+    e.preventDefault();
+    const name = f.querySelector('input').value.trim(), id = f.dataset.id;
+    if (!name) return;
+    const n = setMember(name, (TEAM.find(([x]) => sameName(x, name)) || [])[1] || '');
+    closePop();
+    if (n) patch('items', id, {owner: n});
+  }
+});
+
 /* =========================================================
    Sample data (relative to today so the views have content)
    ========================================================= */
@@ -1237,38 +1401,48 @@ function SEED(){
   const t = today(), d = n => addDays(t, n);
   const boards = [], items = [];
   const mk = (name, order, groups) => { const b = {id: uid(), name, order, sample: true, groups: groups.map(([n, c]) => ({id: uid(), name: n, color: c}))}; boards.push(b); return b; };
-  const it = (b, gi, name, owner, status, priority, due, notes = '', doneAt = null) => items.push({
-    id: uid(), board: b.id, group: b.groups[gi].id, name, owner, status, priority, due, notes,
+  // it(board, group#, name, channel, owner, status, priority, due, notes, doneAt, link) — owners left empty: add your team in the app
+  const it = (b, gi, name, channel, owner, status, priority, due, notes = '', doneAt = null, link = '') => items.push({
+    id: uid(), board: b.id, group: b.groups[gi].id, name, channel, owner, status, priority, due, link, notes,
     order: items.length + 1, created: d(-14), doneAt: status === 'Done' ? (doneAt || due || t) : null});
 
-  const m = mk('Marketing', 1, [['Campaigns', '#579bfc'], ['Content & shoots', '#a25ddc'], ['Trade shows & events', '#fdab3d']]);
-  it(m, 0, 'LinkedIn campaign – FRP manhole covers', 'Shahid', 'Working on it', 'High', d(3), 'Creatives in review');
-  it(m, 0, 'Google Ads – municipal tender keywords', 'Shahid', 'Waiting', 'Medium', d(-2), 'Waiting on budget approval');
-  it(m, 0, 'Monthly newsletter – December', 'Pravin', 'Not started', 'Medium', d(8));
-  it(m, 0, 'Website product pages refresh', 'Pravin', 'Done', 'Low', d(-1), '', d(-1));
-  it(m, 1, 'Product shoot – all 12 product families', 'Yashwant', 'Working on it', 'Critical', d(1), 'Need samples from production');
-  it(m, 1, 'Factory walkthrough video', 'Yashwant', 'Stuck', 'High', d(-4), 'Drone permission pending');
-  it(m, 1, 'Load-test reel for Instagram', 'Yashwant', 'Done', 'Medium', d(-3), '', d(-2));
-  it(m, 2, 'Trade show stall design', 'Pravin', 'Working on it', 'High', d(10));
-  it(m, 2, 'Print catalogue (500 copies)', 'Sunil', 'Not started', 'High', d(6));
-  it(m, 2, 'Book travel for show team', 'Miten', 'Waiting', 'Low', d(5));
+  const sm = mk('Social Media', 1, [['This week’s posts', '#579bfc'], ['December calendar', '#a25ddc'], ['Ideas backlog', '#fdab3d']]);
+  it(sm, 0, 'Reel – D400 cover load test (40 tonnes)', 'Instagram', '', 'Working on it', 'High', d(1), 'Final cut + Hindi captions');
+  it(sm, 0, 'Post – EN 124 load classes explained', 'LinkedIn', '', 'Waiting', 'Medium', d(0), 'Waiting for approval');
+  it(sm, 0, 'Short – FRP vs cast iron: theft-proof covers', 'YouTube', '', 'Not started', 'High', d(4));
+  it(sm, 0, 'Municipal project photos – album', 'Facebook', '', 'Done', 'Low', d(-2), '', d(-2));
+  it(sm, 1, 'Carousel – product family spotlight (weekly)', 'Instagram', '', 'Working on it', 'Medium', d(6), '12 families, one a week');
+  it(sm, 1, 'Testimonial video – contractor site visit', 'YouTube', '', 'Stuck', 'High', d(-3), 'Site visit date not confirmed');
+  it(sm, 1, 'Year-end recap reel 2026', 'Instagram', '', 'Not started', 'Medium', d(25));
+  it(sm, 2, '“How it’s made” series – resin to cover', 'YouTube', '', 'Not started', 'Low', '');
+  it(sm, 2, 'WhatsApp Channel for dealers', 'WhatsApp', '', 'Not started', 'Medium', d(20));
 
-  const x = mk('Export', 2, [['Enquiries', '#00c875'], ['Orders & shipments', '#579bfc'], ['Documentation', '#e2445c']]);
-  it(x, 0, 'Reply to Middle East distributor RFQ', 'Dhruv', 'Working on it', 'Critical', d(0));
-  it(x, 0, 'Follow up on tender samples – Africa', 'Dhruv', 'Waiting', 'High', d(-6), 'Courier delivered; no reply yet');
-  it(x, 0, 'Export price list 2027', 'Miten', 'Not started', 'High', d(12));
-  it(x, 1, 'Container #2 – packing & loading', 'Darshan', 'Working on it', 'High', d(4), 'Packing list ready');
-  it(x, 1, 'Pre-shipment QC inspection', 'Darshan', 'Done', 'Critical', d(-2), '', d(-1));
-  it(x, 2, 'Update EN 124 test certificates', 'Sunil', 'Stuck', 'High', d(-1), 'Lab report awaited');
-  it(x, 2, 'Certificate of origin template', 'Dhruv', 'Done', 'Low', d(-8), '', d(-9));
+  const ads = mk('Ads & Leads', 2, [['Google Ads', '#ea8600'], ['Meta & LinkedIn ads', '#6b4fd8'], ['Lead follow-up', '#00c875']]);
+  it(ads, 0, 'Search campaign – “FRP manhole cover” keywords', 'Google Ads', '', 'Working on it', 'Critical', d(2), 'Budget ₹30,000 / month');
+  it(ads, 0, 'Negative keywords + conversion tracking audit', 'Google Ads', '', 'Not started', 'High', d(5));
+  it(ads, 1, 'Lead-gen ads – dealers & contractors', 'Meta Ads', '', 'Waiting', 'High', d(-1), 'Waiting on ad creatives');
+  it(ads, 1, 'Sponsored posts – municipal engineers & consultants', 'LinkedIn', '', 'Not started', 'Medium', d(9));
+  it(ads, 2, 'Reply to IndiaMART enquiries within 2 hours', 'IndiaMART', '', 'Working on it', 'High', d(0), 'Daily');
+  it(ads, 2, 'Weekly lead sheet to sales team', 'Email', '', 'Done', 'Medium', d(-4), '', d(-4));
 
-  const p = mk('Production', 3, [['This week', '#fdab3d'], ['Maintenance', '#037f4c']]);
-  it(p, 0, 'Raw material reorder – resin', 'Darshan', 'Not started', 'Critical', d(1));
-  it(p, 0, 'Mould repair – D400 cover', 'Darshan', 'Working on it', 'High', d(2));
-  it(p, 1, 'Monthly safety audit', 'Sunil', 'Not started', 'Medium', d(9));
-  it(p, 1, 'Hydraulic press service', 'Darshan', 'Done', 'Medium', d(-5), '', d(-5));
-  return {boards, items};
+  const web = mk('Website & SEO', 3, [['Website', '#13234b'], ['SEO', '#037f4c'], ['Blog & articles', '#fdab3d']]);
+  it(web, 0, 'Product pages – all 12 families with specs & PDFs', 'Website', '', 'Working on it', 'High', d(7), '', null, 'https://www.frpmanholecover.com/');
+  it(web, 0, 'Page speed & mobile fixes', 'Website', '', 'Not started', 'Medium', d(12));
+  it(web, 1, 'Keyword plan – FRP / composite manhole covers', 'SEO', '', 'Working on it', 'High', d(3));
+  it(web, 1, 'Google Business Profile – photos & reviews', 'SEO', '', 'Done', 'Medium', d(-5), '', d(-5));
+  it(web, 2, 'Blog – FRP vs cast iron manhole covers', 'Website', '', 'Not started', 'Medium', d(10));
+  it(web, 2, 'Blog – EN 124 load classes A15 to F900', 'Website', '', 'Waiting', 'Low', d(14), 'Technical check by production');
+
+  const cr = mk('Shoots & Design', 4, [['Shoots & video', '#a25ddc'], ['Design', '#ff642e']]);
+  it(cr, 0, 'Product shoot – all 12 product families', '', '', 'Working on it', 'Critical', d(1), 'Samples ready at factory');
+  it(cr, 0, 'Factory walkthrough video (drone)', 'YouTube', '', 'Stuck', 'High', d(-4), 'Drone permission pending');
+  it(cr, 1, 'Ad creatives – 6 sizes for lead-gen ads', 'Meta Ads', '', 'Working on it', 'High', d(0));
+  it(cr, 1, 'Digital catalogue 2027 (PDF)', 'Website', '', 'Not started', 'High', d(15));
+  it(cr, 1, 'Email newsletter template', 'Email', '', 'Done', 'Low', d(-6), '', d(-6));
+  return {boards, items, team: []};
 }
+// The first version shipped Marketing / Export / Production sample boards. Swap those for the digital marketing ones.
+const oldSample = db => db.boards.length > 0 && db.boards.every(b => b.sample) && db.boards.some(b => b.name === 'Export' || b.name === 'Production');
 
 /* =========================================================
    Boot — load from localStorage, or seed on first run
@@ -1288,7 +1462,7 @@ async function installApp(){
     const e = installEvt; installEvt = null;
     e.prompt();
     const r = await e.userChoice.catch(() => null);
-    if (r && r.outcome === 'accepted') toast('Installing — find Thermodrain on your home screen');
+    if (r && r.outcome === 'accepted') toast('Installing — find TD Digital on your home screen');
     renderInstall();
     return;
   }
@@ -1302,8 +1476,8 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 
 (function boot(){
   const data = readJSON(KEY);
-  if (data && Array.isArray(data.boards) && Array.isArray(data.items)) DB = data;   // last copy, shown instantly
-  else if (!api){ DB = SEED(); persist(); }                                          // first run, not connected
+  if (data && Array.isArray(data.boards) && Array.isArray(data.items) && !(oldSample(data) && !api)) DB = {team: [], ...data};   // last copy, shown instantly
+  else if (!api){ DB = SEED(); persist(); }                                          // first run (or old sample data), not connected
   ui.board = (DB.boards.slice().sort(byOrder)[0] || {}).id || null;
   flush();
   renderSync();

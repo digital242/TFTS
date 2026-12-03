@@ -2,7 +2,7 @@
    Makes the app installable and lets it open without a connection.
    The page itself is fetched network-first so updates arrive straight away;
    Google Sheet (Apps Script) calls are never cached. Bump VERSION when the file list changes. */
-const VERSION = 'tdt-v1';
+const VERSION = 'tdt-v2';
 const SHELL = ['./', 'index.html', 'logo.png', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-64.png'];

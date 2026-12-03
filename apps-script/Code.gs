@@ -1,7 +1,7 @@
 /**
- * Thermodrain Work Tracker — Google Sheets backend
+ * Thermodrain Digital Marketing tracker — Google Sheets backend
  * ------------------------------------------------
- * Paste this file into the "Thermodrain Work Tracker — Database" sheet
+ * Paste this file into the "Thermodrain Digital Marketing — Database" sheet
  * (Extensions → Apps Script), then deploy it as a web app.
  * Step-by-step instructions are in apps-script/SETUP.md.
  *
@@ -11,18 +11,20 @@
  *
  * ops: {op:'put',  table:'items'|'boards', rec:{...}}   insert or replace one record
  *      {op:'drop', table:'items'|'boards', id:'...'}    delete one record
+ *      {op:'put',  table:'team', rec:{id:name, name, role}} / {op:'drop', table:'team', id:name}
+ *                                                       add, edit or remove a person (matched by name)
  *
  * Rows typed straight into the Items tab (no id yet) are picked up too:
  * fill in at least `name` and `board_name` (and ideally `group_name`).
  */
 
 const TABLES = {
-  items:  {sheet: 'Items',  cols: ['id','board','board_name','group','group_name','name','owner','status','priority','due','notes','order','created','doneAt']},
+  items:  {sheet: 'Items',  cols: ['id','board','board_name','group','group_name','name','channel','owner','status','priority','due','link','notes','order','created','doneAt']},
   boards: {sheet: 'Boards', cols: ['id','name','order','sample']},
   groups: {sheet: 'Groups', cols: ['id','board','board_name','name','color','position']},
   team:   {sheet: 'Team',   cols: ['name','role','email']},
 };
-const ITEM_FIELDS = ['id','board','group','name','owner','status','priority','due','notes','order','created','doneAt'];
+const ITEM_FIELDS = ['id','board','group','name','channel','owner','status','priority','due','link','notes','order','created','doneAt'];
 const DATE_FIELDS = {due: 1, created: 1, doneAt: 1};
 const NUM_FIELDS  = {order: 1, position: 1};
 
@@ -186,8 +188,23 @@ function today_() {
 
 function applyOps_(ops) {
   const T = {items: load_('items'), boards: load_('boards'), groups: load_('groups')};
+  let team = null;
+  const lc = function (s) { return String(s || '').trim().toLowerCase(); };
   ops.forEach(function (op) {
-    if (op.table === 'items') {
+    if (op.table === 'team') {
+      team = team || load_('team');
+      const key = lc(op.op === 'put' ? (op.rec && (op.rec.id || op.rec.name)) : op.id);
+      if (!key) return;
+      const found = team.recs.filter(function (m) { return lc(m.name) === key; })[0];
+      if (op.op === 'put') {
+        const name = String(op.rec.name || '').trim().slice(0, 60), role = String(op.rec.role || '').trim().slice(0, 80);
+        if (!name) return;
+        if (found) { found.name = name; found.role = role; }
+        else team.recs.push({name: name, role: role, email: ''});
+      } else if (op.op === 'drop') {
+        team.recs = team.recs.filter(function (m) { return lc(m.name) !== key; });
+      }
+    } else if (op.table === 'items') {
       if (op.op === 'put' && op.rec && op.rec.id) {
         const rec = {};
         ITEM_FIELDS.forEach(function (f) { rec[f] = op.rec[f] === undefined || op.rec[f] === null ? '' : op.rec[f]; });
@@ -212,6 +229,7 @@ function applyOps_(ops) {
   });
   tidy_(T);
   save_(T.boards); save_(T.groups); save_(T.items);
+  if (team) save_(team);
 }
 
 /** Fills the readable board_name / group_name columns and sorts rows the way the app shows them. */
@@ -359,10 +377,10 @@ function sendReport_(to, prefix) {
   }
   MailApp.sendEmail({
     to: to,
-    subject: (prefix || '') + 'Thermodrain weekly work report · ' + r.range,
+    subject: (prefix || '') + 'Thermodrain digital marketing report · ' + r.range,
     htmlBody: r.html,
     body: r.text,
-    name: 'Thermodrain Work Tracker',
+    name: 'Thermodrain Digital Marketing',
   });
 }
 
@@ -408,6 +426,10 @@ function buildWeeklyReport_(data) {
             overdue: S.overdue.filter(mine).length, open: items.filter(function (i) { return mine(i) && open(i); }).length};
   }).filter(function (r) { return r.done + r.due + r.overdue + r.open; })
     .sort(function (a, c) { return (c.open + c.done) - (a.open + a.done); });
+  const chanRows = CHANNELS.concat(['']).map(function (c) {
+    const mine = function (i) { return (i.channel || '') === c; };
+    return {c: c, done: S.done.filter(mine).length, due: S.due.filter(mine).length, open: items.filter(function (i) { return mine(i) && open(i); }).length};
+  }).filter(function (r) { return r.done + r.due + r.open; });
 
   const range = fmt_(ws, 'd MMM') + ' – ' + fmt_(we, 'd MMM yyyy');
   const STATUS_C = {'Not started': '#8d93a3', 'Working on it': '#fdab3d', 'Waiting': '#a25ddc', 'Stuck': '#e2445c', 'Done': '#00c875'};
@@ -421,15 +443,17 @@ function buildWeeklyReport_(data) {
   ];
 
   /* ---- plain text (also good for WhatsApp) ---- */
-  const text = ['*THERMODRAIN® — Weekly work report*', '_' + range + ' · All boards_', ''];
+  const text = ['*THERMODRAIN® — Digital marketing weekly report*', '_' + range + ' · All boards_', ''];
   sections.forEach(function (s) {
     text.push(s.icon + ' *' + s.title + ' (' + S[s.key].length + ')*');
     if (!S[s.key].length) text.push('• None');
-    S[s.key].forEach(function (i) { text.push('• ' + i.name + ' — ' + (i.owner || 'Unassigned') + ' (' + board[i.board] + ') · ' + s.when(i)); });
+    S[s.key].forEach(function (i) { text.push('• ' + (i.channel ? '[' + i.channel + '] ' : '') + i.name + ' — ' + (i.owner || 'Unassigned') + ' (' + board[i.board] + ') · ' + s.when(i)); });
     text.push('');
   });
   text.push('👥 *By owner* (done last week · due this week · overdue · open)');
-  ownerRows.forEach(function (r) { text.push('• ' + r.o + ': ' + r.done + ' · ' + r.due + ' · ' + r.overdue + ' · ' + r.open); });
+  ownerRows.forEach(function (r) { text.push('• ' + (r.o || 'Unassigned') + ': ' + r.done + ' · ' + r.due + ' · ' + r.overdue + ' · ' + r.open); });
+  text.push('', '📣 *By channel* (done last week · due this week · open)');
+  chanRows.forEach(function (r) { text.push('• ' + (r.c || 'No channel') + ': ' + r.done + ' · ' + r.due + ' · ' + r.open); });
   if (TRACKER_URL) text.push('', 'Open the tracker: ' + TRACKER_URL);
 
   /* ---- HTML (inline styles for email clients) ---- */
@@ -444,7 +468,7 @@ function buildWeeklyReport_(data) {
     '<div style="height:5px;background:linear-gradient(90deg,#d71920,#ffc72c)"></div>' +
     '<div style="padding:20px 24px 8px">' +
     '<div style="font-size:22px;font-weight:800;color:#13234b;letter-spacing:.02em">THERM<span style="color:#d71920">O</span>DRAIN<sup style="font-size:11px">®</sup></div>' +
-    '<div style="font-size:18px;font-weight:700;color:#13234b;margin-top:10px">Weekly work report</div>' +
+    '<div style="font-size:18px;font-weight:700;color:#13234b;margin-top:10px">Digital marketing — weekly report</div>' +
     '<div style="color:#6b7187;font-size:13px;margin-top:2px">' + esc_(range) + ' · All boards</div></div><!--SUMMARY-->' +
     '<div style="padding:0 20px"><table role="presentation" style="width:100%;border-collapse:collapse"><tr>' +
     tile('Done last week', S.done.length) + tile('Due this week', S.due.length) + tile('Overdue', S.overdue.length, true) +
@@ -460,7 +484,8 @@ function buildWeeklyReport_(data) {
     html += '<table style="width:100%;border-collapse:collapse;font-size:13px;' + F + '">';
     list.forEach(function (i) {
       html += '<tr style="border-bottom:1px solid #eef0f4">' +
-        '<td style="padding:7px 6px;color:#1f2640">' + esc_(i.name) + '<div style="color:#6b7187;font-size:11px">' + esc_(board[i.board]) + '</div></td>' +
+        '<td style="padding:7px 6px;color:#1f2640">' + esc_(i.name) + '<div style="color:#6b7187;font-size:11px">' +
+          (i.channel ? '<span style="color:' + (CHANNEL_C[i.channel] || '#8d93a3') + ';font-weight:700">' + esc_(i.channel) + '</span> · ' : '') + esc_(board[i.board]) + '</div></td>' +
         '<td style="padding:7px 6px;color:#1f2640;white-space:nowrap">' + esc_(i.owner || '—') + '</td>' +
         '<td style="padding:7px 6px"><span style="background:' + (STATUS_C[i.status] || '#8d93a3') + ';color:#fff;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:600;white-space:nowrap">' + esc_(i.status) + '</span></td>' +
         '<td style="padding:7px 6px;color:' + (s.key === 'overdue' ? '#e2445c;font-weight:700' : '#6b7187') + ';white-space:nowrap">' + esc_(s.when(i)) + '</td></tr>';
@@ -473,12 +498,22 @@ function buildWeeklyReport_(data) {
     '<th style="text-align:left;padding:6px">Owner</th><th style="padding:6px">Done last week</th><th style="padding:6px">Due this week</th><th style="padding:6px">Overdue</th><th style="padding:6px">Open</th></tr>';
   ownerRows.forEach(function (r) {
     const td = 'padding:7px 6px;text-align:center;border-top:1px solid #eef0f4;';
-    html += '<tr><td style="padding:7px 6px;border-top:1px solid #eef0f4;color:#1f2640">' + esc_(r.o) + '</td><td style="' + td + '">' + r.done + '</td><td style="' + td + '">' + r.due +
+    html += '<tr><td style="padding:7px 6px;border-top:1px solid #eef0f4;color:#1f2640">' + esc_(r.o || 'Unassigned') + '</td><td style="' + td + '">' + r.done + '</td><td style="' + td + '">' + r.due +
       '</td><td style="' + td + (r.overdue ? 'color:#e2445c;font-weight:700' : '') + '">' + r.overdue + '</td><td style="' + td + '">' + r.open + '</td></tr>';
   });
   html += '</table>';
+  html += '<div style="border-left:4px solid #13234b;padding:2px 0 2px 12px;margin:18px 0 8px"><span style="font-size:15px;font-weight:700;color:#13234b">📣 By channel</span></div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:13px;' + F + '"><tr style="color:#6b7187;font-size:12px">' +
+    '<th style="text-align:left;padding:6px">Channel</th><th style="padding:6px">Done last week</th><th style="padding:6px">Due this week</th><th style="padding:6px">Open</th></tr>';
+  chanRows.forEach(function (r) {
+    const td = 'padding:7px 6px;text-align:center;border-top:1px solid #eef0f4;';
+    html += '<tr><td style="padding:7px 6px;border-top:1px solid #eef0f4">' + (r.c ? '<span style="background:' + (CHANNEL_C[r.c] || '#8d93a3') +
+      ';color:#fff;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:700">' + esc_(r.c) + '</span>' : '<span style="color:#6b7187">No channel</span>') +
+      '</td><td style="' + td + '">' + r.done + '</td><td style="' + td + '">' + r.due + '</td><td style="' + td + '">' + r.open + '</td></tr>';
+  });
+  html += '</table>';
   if (TRACKER_URL) html += '<div style="margin-top:22px"><a href="' + esc_(TRACKER_URL) + '" style="background:#13234b;color:#fff;text-decoration:none;border-radius:6px;padding:10px 16px;font-weight:600;font-size:14px;display:inline-block">Open the tracker</a></div>';
-  html += '</div><div style="background:#f6f7fa;color:#6b7187;font-size:11px;padding:12px 24px">Easy to hold, tough to beat · Sent automatically by the Thermodrain Work Tracker every Monday.</div></div></div>';
+  html += '</div><div style="background:#f6f7fa;color:#6b7187;font-size:11px;padding:12px 24px">Easy to hold, tough to beat · Sent automatically by the Thermodrain Digital Marketing tracker every Monday.</div></div></div>';
 
   return {range: range, html: html, text: text.join('\n'), counts: S};
 }
@@ -495,6 +530,9 @@ function buildWeeklyReport_(data) {
 const CLAUDE_MODEL = 'claude-opus-5-5';
 const STATUSES = ['Not started', 'Working on it', 'Waiting', 'Stuck', 'Done'];
 const PRIORITIES = ['Critical', 'High', 'Medium', 'Low', ''];
+const CHANNEL_C = {'Instagram': '#c13584', 'Facebook': '#4267b2', 'LinkedIn': '#0a66c2', 'YouTube': '#e62117', 'WhatsApp': '#1ea952', 'Google Ads': '#ea8600',
+  'Meta Ads': '#6b4fd8', 'Website': '#13234b', 'SEO': '#037f4c', 'Email': '#ff642e', 'IndiaMART': '#8a5a44', 'Other': '#8d93a3'};
+const CHANNELS = Object.keys(CHANNEL_C);
 
 function claudeKey_() { return PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY'); }
 
@@ -559,10 +597,10 @@ function claudeSummary_(reportText) {
   const res = claude_({
     max_tokens: 2000,
     messages: [{role: 'user', content:
-      'Below is this week\'s work report for the THERMODRAIN team (all boards). Write a short summary for Dhruv, the Export Head, ' +
-      'to read first thing on Monday morning.\n\n' +
+      'Below is this week\'s report from the THERMODRAIN digital marketing tracker (social media, ads and leads, website and SEO, ' +
+      'shoots and design; all boards). Write a short summary to read first thing on Monday morning.\n\n' +
       '3 to 5 sentences of plain prose: no headings, bullet points, greeting or sign-off. Lead with what most needs attention ' +
-      '(overdue or blocked work, and who owns it), then what got done last week, then the key deadlines this week. ' +
+      '(overdue or blocked work, and who owns it), then what went live or got done last week, then what goes live this week, naming channels. ' +
       'Use only facts from the report and people\'s first names.\n\n<report>\n' + reportText + '\n</report>'}],
   });
   if (res.stop_reason === 'refusal') return '';
@@ -581,10 +619,12 @@ const ASSIST_TOOLS = [
         board:    {type: 'string', description: 'Board name, exactly as listed.'},
         group:    {type: 'string', description: 'Group name on that board. Leave out to use the first group.'},
         name:     {type: 'string', description: 'Short task title.'},
+        channel:  {type: 'string', enum: CHANNELS.concat(['']), description: 'Where it goes live. Empty if none.'},
         owner:    {type: 'string', description: 'First name of the person responsible.'},
         status:   {type: 'string', enum: STATUSES},
         priority: {type: 'string', enum: PRIORITIES},
-        due:      {type: 'string', description: 'Due date as YYYY-MM-DD, or empty.'},
+        due:      {type: 'string', description: 'Due / go-live date as YYYY-MM-DD, or empty.'},
+        link:     {type: 'string', description: 'Link to the live post, ad, page or asset (https://...), or empty.'},
         notes:    {type: 'string'},
       },
       required: ['board', 'name'],
@@ -599,10 +639,12 @@ const ASSIST_TOOLS = [
       properties: {
         id:       {type: 'string', description: 'The task id from the item list.'},
         name:     {type: 'string'},
+        channel:  {type: 'string', enum: CHANNELS.concat([''])},
         owner:    {type: 'string'},
         status:   {type: 'string', enum: STATUSES},
         priority: {type: 'string', enum: PRIORITIES},
         due:      {type: 'string', description: 'Due date as YYYY-MM-DD, or empty to clear it.'},
+        link:     {type: 'string', description: 'Link to the live post, ad, page or asset, or empty to clear it.'},
         notes:    {type: 'string', description: 'Replaces the notes. To add to existing notes, include the old text.'},
         group:    {type: 'string', description: 'Move the task to this group (same board).'},
       },
@@ -618,18 +660,20 @@ function assistantSystem_(data) {
   data.boards.forEach(function (b) { bName[b.id] = b.name; b.groups.forEach(function (g) { gName[g.id] = g.name; }); });
   const clean = function (s) { return String(s == null ? '' : s).replace(/[|\n\r]+/g, ' ').trim(); };
   return [
-    'You are the assistant inside the THERMODRAIN Work Tracker, the task tracker of Thermoset Poly Products (I) Pvt. Ltd., ' +
-    'a maker of FRP manhole covers. Team members ask you about their boards and tasks, and ask you to add or update tasks.',
+    'You are the assistant inside the THERMODRAIN Digital Marketing tracker of Thermoset Poly Products (I) Pvt. Ltd., ' +
+    'a maker of FRP manhole covers. The digital marketing team uses it for social media, paid ads and leads, the website and SEO, ' +
+    'and shoots and design. Team members ask you about their boards and tasks, and ask you to add or update tasks. ' +
+    'Each task has a channel (where it goes live) and may have a link to the live post, ad or page.',
     'Today is ' + fmt_(today, 'EEEE d MMMM yyyy') + ' (' + today + '). Weeks run Monday to Sunday. "Overdue" means not Done with a due date before today.',
     'You reply in a narrow chat panel: keep answers short, with plain sentences or a short list. Write dates like "Fri 5 Dec". Use first names.',
     'Only change data when the user asks for a change. If a request could match more than one task, or a needed detail is missing, ask instead of guessing. ' +
     'You cannot delete tasks or create boards; say that this is done in the tracker itself. After a change, say in one line what you changed.',
-    'Statuses: ' + STATUSES.join(', ') + '. Priorities: Critical, High, Medium, Low, or none.',
+    'Statuses: ' + STATUSES.join(', ') + '. Priorities: Critical, High, Medium, Low, or none. Channels: ' + CHANNELS.join(', ') + ', or none.',
     'Boards and their groups:\n' + data.boards.map(function (b) { return '- ' + b.name + ': ' + b.groups.map(function (g) { return g.name; }).join(', '); }).join('\n'),
     'Team: ' + (data.team.length ? data.team.map(function (m) { return m.name + (m.role ? ' (' + m.role + ')' : ''); }).join(', ') : 'not listed'),
-    'Tasks (id | board | group | name | owner | status | priority | due | notes | done on):\n' +
+    'Tasks (id | board | group | name | channel | owner | status | priority | due | link | notes | done on):\n' +
       (data.items.length ? data.items.map(function (i) {
-        return [i.id, bName[i.board], gName[i.group], i.name, i.owner, i.status, i.priority, i.due, i.notes, i.doneAt || ''].map(clean).join(' | ');
+        return [i.id, bName[i.board], gName[i.group], i.name, i.channel, i.owner, i.status, i.priority, i.due, i.link, i.notes, i.doneAt || ''].map(clean).join(' | ');
       }).join('\n') : '(none)'),
   ].join('\n\n');
 }
@@ -643,8 +687,11 @@ function runTool_(name, inp, data) {
     if (o.priority !== undefined && PRIORITIES.indexOf(o.priority) < 0) throw new Error('Unknown priority "' + o.priority + '"');
     if (o.due !== undefined && o.due !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(o.due)) throw new Error('Due date must be YYYY-MM-DD');
     if (o.name !== undefined && !o.name) throw new Error('The task name cannot be empty');
+    if (o.channel !== undefined && o.channel !== '' && CHANNELS.indexOf(o.channel) < 0) throw new Error('Unknown channel "' + o.channel + '". Use one of: ' + CHANNELS.join(', '));
+    if (o.link !== undefined && o.link !== '' && !/^https?:\/\/\S+$/i.test(o.link)) throw new Error('The link must start with http:// or https://');
   };
-  const fields = {name: str(inp.name), owner: str(inp.owner), status: str(inp.status), priority: str(inp.priority), due: str(inp.due), notes: str(inp.notes)};
+  const fields = {name: str(inp.name), channel: str(inp.channel), owner: str(inp.owner), status: str(inp.status), priority: str(inp.priority),
+    due: str(inp.due), link: str(inp.link), notes: str(inp.notes)};
   Object.keys(fields).forEach(function (k) { if (fields[k] === undefined) delete fields[k]; });
   check(fields);
 
@@ -654,7 +701,7 @@ function runTool_(name, inp, data) {
     const g = inp.group ? b.groups.filter(function (x) { return lc(x.name) === lc(inp.group); })[0] : b.groups[0];
     if (!g) throw new Error('No group called "' + inp.group + '" on ' + b.name + '. Groups: ' + b.groups.map(function (x) { return x.name; }).join(', '));
     const max = Math.max.apply(null, [0].concat(data.items.filter(function (i) { return i.group === g.id; }).map(function (i) { return i.order; })));
-    const rec = Object.assign({id: newId_(), board: b.id, group: g.id, name: '', owner: '', status: 'Not started', priority: '', due: '', notes: '',
+    const rec = Object.assign({id: newId_(), board: b.id, group: g.id, name: '', channel: '', owner: '', status: 'Not started', priority: '', due: '', link: '', notes: '',
       order: max + 1, created: today_(), doneAt: ''}, fields);
     if (rec.status === 'Done') rec.doneAt = today_();
     withLock_(function () { applyOps_([{op: 'put', table: 'items', rec: rec}]); });
