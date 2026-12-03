@@ -272,6 +272,8 @@ table.list td.n{text-align:center}
 .mi{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:4px;font-weight:500}
 .mi:hover{background:var(--soft)}
 .mi.danger{color:var(--stuck)}
+.mi.sep{border-top:1px solid var(--line);border-radius:0 0 4px 4px;margin-top:4px;padding-top:10px}
+.bmenubtn{flex:none}
 .swatches{display:grid;grid-template-columns:repeat(5,22px);gap:6px;padding:6px 10px 10px}
 .sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .sw.on{box-shadow:0 0 0 2px var(--navy)}
@@ -834,7 +836,7 @@ function renderMain(){
       <div class="titlerow">
         <button class="icon menuBtn" data-act="nav" title="Boards">☰</button>
         <input class="btitle" value="${esc(b.name)}" data-ch="btitle" data-focus="btitle" aria-label="Board name">
-        <button class="icon" data-act="bmenu" title="Board options">⋯</button>
+        <button class="btn bmenubtn" data-act="bmenu" title="Rename, clear or delete this board">Board ⋯</button>
         <button class="btn askbtn" data-act="ask" title="Ask Claude about your boards, or have it add and update tasks">✦ Ask Claude</button>
       </div>
       <div class="tabs">${VIEWS.map(([k, l]) => `<button class="tab ${ui.view === k ? 'on' : ''}" data-act="view" data-id="${k}">${l}</button>`).join('')}</div>
@@ -1199,6 +1201,7 @@ document.addEventListener('click', e => {
       openPop(el, `<div class="swatches">${GROUP_COLORS.map(c => `<button class="sw ${g.color === c ? 'on' : ''}" style="background:${c}" data-act="gcolor" data-id="${esc(id)}" data-c="${c}" title="Colour"></button>`).join('')}</div>
         <button class="mi" data-act="grename" data-id="${esc(id)}">Rename group</button>
         <button class="mi" data-act="additemg" data-id="${esc(id)}">Add item</button>
+        <button class="mi danger sep" data-act="gclear" data-id="${esc(id)}">Clear all items in this group</button>
         <button class="mi danger" data-act="gdel" data-id="${esc(id)}">Delete group</button>`, 'g' + id);
       break;
     }
@@ -1221,8 +1224,40 @@ document.addEventListener('click', e => {
       openPop(el, `<button class="mi" data-act="brename">Rename board</button>
         <button class="mi" data-act="addgroup">Add group</button>
         <button class="mi" data-act="copytsv">Copy table for Excel / Sheets</button>
-        <button class="mi danger" data-act="bdel">Delete board</button>`, 'board');
+        <button class="mi danger sep" data-act="bclear">Clear all items on this board</button>
+        <button class="mi danger" data-act="bdel">Delete this board</button>
+        <button class="mi danger" data-act="clearall">Delete all boards (start empty)</button>`, 'board');
       break;
+    case 'bclear': {
+      closePop();
+      const its = boardItems(b.id).map(i => ({...i}));
+      if (!its.length){ toast('This board has no items'); break; }
+      if (!confirm(`Delete all ${plural(its.length, 'item')} on “${b.name}”? The board and its groups stay.`)) break;
+      drop('items', its.map(i => i.id));
+      toast(`Cleared ${plural(its.length, 'item')} from “${b.name}”`, () => put('items', its));
+      break;
+    }
+    case 'gclear': {
+      closePop();
+      const g = b.groups.find(x => x.id === id);
+      const its = DB.items.filter(i => i.group === id).map(i => ({...i}));
+      if (!its.length){ toast('This group has no items'); break; }
+      if (!confirm(`Delete all ${plural(its.length, 'item')} in “${g.name}”?`)) break;
+      drop('items', its.map(i => i.id));
+      toast(`Cleared ${plural(its.length, 'item')} from “${g.name}”`, () => put('items', its));
+      break;
+    }
+    case 'clearall': {
+      closePop();
+      const bs = DB.boards.map(x => JSON.parse(JSON.stringify(x))), its = DB.items.map(i => ({...i}));
+      if (!confirm(`Delete ALL ${plural(bs.length, 'board')} and ${plural(its.length, 'item')}, and start with an empty tracker?` +
+        (api ? ' This also empties the Google Sheet for everyone.' : '') + ' Team names are kept.')) break;
+      if (its.length) drop('items', its.map(i => i.id));
+      drop('boards', bs.map(x => x.id));
+      ui.board = null; ui.view = 'table';
+      toast('Tracker cleared', () => { put('boards', bs); if (its.length) put('items', its); ui.board = (bs.slice().sort(byOrder)[0] || {}).id || null; });
+      break;
+    }
     case 'brename': closePop(); ui.focusNext = 'btitle'; render(); break;
     case 'bdel': {
       closePop();

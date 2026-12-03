@@ -12,6 +12,7 @@ To clear the data, run `localStorage.removeItem('tdt-local')` and reload.
 ## Features
 - **Boards** listed in the sidebar. Each board has colour-coded **groups**, and each group holds **items**.
 - **Main table**: inline-edit the name, due date, link and notes. Channel, status and priority are pills that open a picker. The **Owner** cell opens a picker of team names with an "Add a name" box. The **Link** column holds the live post/ad/page URL; only `http(s)` links get the ↗ open button. Drag the ⠿ grip to move an item to another group. Each group shows a status bar, and groups can collapse.
+- **Board ⋯** (next to the board name): rename, add group, copy for Excel, **Clear all items on this board** (keeps the groups), **Delete this board**, and **Delete all boards (start empty)**. The group ⋯ menu also has **Clear all items in this group**. Each asks to confirm and offers Undo. When connected, clearing also empties the sheet; team names are kept.
 - **Kanban**: one column per status. Drag a card to change its status.
 - **Dashboard**: % complete, open / overdue / stuck counts, progress by group, workload by owner and an overdue list.
 - **Ask Claude** panel (top right): questions about all boards, and adding/updating tasks, via the Apps Script.
